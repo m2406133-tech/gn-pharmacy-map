@@ -1813,6 +1813,10 @@ function fitPano(){
 }
 // 지도와 거리뷰를 나란히 놓거나 지도만 남긴다. 지도 칸 크기가 바뀌므로 지도에 다시 맞추게 한다
 function setPanoLayout(on){
+  // 반쪽이 된 지도를 범례가 가리지 않게, 거리뷰를 보는 동안에는 범례를 접었다가 닫을 때 원래대로 돌린다
+  const lg = document.getElementById('legend'), was = !document.getElementById('pano').hidden;
+  if (on && !was) { state.legendOpen = lg.open; lg.open = false; }
+  if (!on && was) lg.open = state.legendOpen;
   document.getElementById('pano').hidden = !on;
   document.getElementById('mapWrap').classList.toggle('pano-on', on);
   document.body.classList.toggle('pano-on', on);
