@@ -188,6 +188,20 @@ a{color:var(--hosp)}
 .wp i{position:absolute;transform:translate(-50%,-50%);font:normal 16px/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
 /* 로컬: 캔버스 점, 고른 의원과 그 주변 로컬 약국만 HTML 마커 */
 .has-sel .loc-layer{opacity:.35}
+#pano{position:absolute;inset:0;z-index:50;overflow:hidden;background:#1B2420}
+#pano[hidden]{display:none}
+#panoView{width:100%;height:100%;isolation:isolate}
+#panoClose{position:absolute;top:10px;left:10px;z-index:2}
+#panoMsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;margin:0;color:#fff;font-size:14px}
+#panoMsg[hidden]{display:none}
+/* 거리뷰를 열면 지도 칸을 나눠서 지도와 거리뷰를 함께 본다. 넓은 화면은 왼쪽 지도·오른쪽 거리뷰, 좁은 화면은 위 거리뷰·아래 지도 */
+#mapWrap.pano-on #map{position:absolute;left:0;top:0;width:50%;height:100%}
+#mapWrap.pano-on #pano{left:50%}
+/* 지도에 찍는 거리뷰 위치. 부채꼴이 지금 바라보는 방향이다 */
+.pano-mk{position:relative;width:0;height:0}
+.pano-mk::before{content:'';position:absolute;left:-22px;top:-22px;width:44px;height:44px;border-radius:50%;
+  background:conic-gradient(from -35deg,rgba(230,92,0,.45) 0 70deg,transparent 70deg);transform:rotate(var(--pan,0deg))}
+.pano-mk::after{content:'';position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:#E65C00;border:2px solid #fff;box-sizing:border-box;box-shadow:0 1px 3px rgba(0,0,0,.4)}
 .dot-tip{position:fixed;z-index:1000;pointer-events:none;padding:3px 7px;border:1px solid var(--line);border-radius:4px;background:#fff;color:#1B2420;font-size:12px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.15)}
 .hide-hosp .hm,.hide-hosp .pm.hz{display:none!important}
 .cm .hm-dot{background:var(--loc);width:16px;height:16px;margin:4px;box-shadow:0 0 0 1px var(--loc),0 1px 4px rgba(0,0,0,.3)}
@@ -288,6 +302,10 @@ a{color:var(--hosp)}
   .grp-h{padding:12px 16px 6px}
   .name-search{width:calc(100% - 32px);margin:10px 16px 0}
   .legend{bottom:22px;left:8px}
+  /* 좁은 화면은 지도 칸이 낮아서, 거리뷰를 여는 동안에는 지도 칸을 키운 뒤 위아래로 나눈다 */
+  body.pano-on{grid-template-rows:76dvh 1fr}
+  #mapWrap.pano-on #map{top:50%;width:100%;height:50%}
+  #mapWrap.pano-on #pano{left:0;bottom:50%}
 }
 /* 화면이 낮으면(확대 포함) 조작부가 목록 자리를 다 차지하므로 패널 전체를 함께 스크롤한다 */
 @media (max-width: 860px) and (max-height: 700px), (max-height: 480px){
@@ -310,6 +328,7 @@ a{color:var(--hosp)}
     <label class="toggle"><input type="checkbox" id="optRings" checked> 병원권 반경 표시</label>
     <label class="toggle"><input type="checkbox" id="optPh" checked> 약국 표시</label>
     <label class="toggle"><input type="checkbox" id="optScan"> 반경 분석 (켜고 지도를 누르면 그 지점 주변을 셉니다)</label>
+    <label class="toggle"><input type="checkbox" id="optPano"> 거리뷰 (켜고 지도를 누르면 그 자리 거리뷰를 엽니다)</label>
     <div id="editBar"></div>
     <dialog id="adDlg" class="ad-dlg" aria-labelledby="adTitle">
       <form id="adForm">
@@ -355,6 +374,8 @@ a{color:var(--hosp)}
 </aside>
 <main id="mapWrap">
   <div id="map"></div>
+  <div id="pano" hidden><div id="panoView"></div><p id="panoMsg" hidden>이 근처에는 거리뷰가 없습니다</p>
+    <button type="button" class="btn" id="panoClose">닫기</button></div>
   <div class="notice" id="notice" hidden></div>
   <details class="legend" id="legend" open><summary>범례</summary><div class="lg-body">
     <div><b>병원권</b>
@@ -453,6 +474,8 @@ state.memoPub = null; state.memo = null;
 const rankNo = (no, id) => ((state.rank[no] || []).indexOf(id) + 1);
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// 상세의 거리뷰 단추. 누르면 그 점의 좌표에서 거리뷰를 연다(파노라마는 지도 스크립트에 딸린 모듈이라 지도가 뜬 뒤에만 열린다)
+const panoBtn = o => `<button type="button" class="btn" data-pano="${o.y},${o.x}">거리뷰</button>`;
 const nmapUrl = q => 'https://map.naver.com/p/search/' + encodeURIComponent(q);
 const area = h => `${h.sgg.replace(/^창원(.+구)$/, '창원 $1')} ${h.emd}`;
 const tierClass = t => t === '상급종합' ? 't1' : (t === '종합병원' ? 't2' : 't3');
@@ -647,7 +670,7 @@ function renderPh(key){
     ${hrs ? `<p class="addr">영업시간 ${esc(hrs)}</p>` : ''}
     <div class="links">
       <a class="btn naver" href="${nmapUrl(hosp ? p.q : locQ(p))}" target="_blank" rel="noopener">네이버지도에서 약국 보기</a>
-      <a class="btn" href="${nmapUrl(hosp ? p.qa : locQa(p))}" target="_blank" rel="noopener">주소로 보기</a>
+      <a class="btn" href="${nmapUrl(hosp ? p.qa : locQa(p))}" target="_blank" rel="noopener">주소로 보기</a>${panoBtn(p)}
     </div>
     ${memoBox(key[0], key.slice(2))}
     <div class="sec-h"><h3>연계된 병원·의원 ${ls.length}곳</h3><span>이 약국을 주변 약국으로 꼽는 곳입니다. 병원권 병원과 중소병원은 병원 반경, 로컬 의원은 ${ZONE}m 안입니다.</span></div>
@@ -689,7 +712,7 @@ function renderDetail(no){
     ].filter(Boolean).join(' '); return n ? `<p class="facts-note">${n}</p>` : ''; })()}
     <div class="links">
       <a class="btn naver" href="${nmapUrl(h.q)}" target="_blank" rel="noopener">네이버지도에서 병원 보기</a>
-      <a class="btn" href="${nmapUrl(h.qa)}" target="_blank" rel="noopener">주소로 보기</a>
+      <a class="btn" href="${nmapUrl(h.qa)}" target="_blank" rel="noopener">주소로 보기</a>${panoBtn(h)}
     </div>
     ${memoBox('h', no)}
     <div class="sec-h"><h3>${h.zr}m 안 약국 ${items.length}곳, 약사 ${h.zrx}명${h.zhrx ? `, 한약사 ${h.zhrx}명` : ''}</h3><span>${h.near != null ? `가장 가까운 곳 ${h.near}m` : ''}${h.zout ? `${h.near != null ? ', ' : ''}${h.zr}m 밖이거나 로컬 의원 건물에 있는 ${h.zout}곳은 로컬 약국으로 분류했습니다` : ''}</span></div>
@@ -748,7 +771,7 @@ function renderPlace(kind, id){
     </dl>
     <div class="links">
       <a class="btn naver" href="${nmapUrl(locQ(c))}" target="_blank" rel="noopener">네이버지도에서 ${mid ? '병원' : '의원'} 보기</a>
-      <a class="btn" href="${nmapUrl(locQa(c))}" target="_blank" rel="noopener">주소로 보기</a>
+      <a class="btn" href="${nmapUrl(locQa(c))}" target="_blank" rel="noopener">주소로 보기</a>${panoBtn(c)}
     </div>
     ${memoBox(kind, id)}
     <div class="sec-h"><h3>${R}m 안 약국 ${inR}곳</h3><span>병원권에 속한 약국에는 '병원권' 표시가 붙습니다.${items.length > inR ? ' 순번을 정한 반경 밖 약국도 함께 보여 줍니다.' : ''}</span></div>
@@ -1688,6 +1711,7 @@ function initMap(){
   naver.maps.Event.addListener(map, 'zoom_changed', zoomClass);
   // 중소병원과 로컬 점은 캔버스라서 지도 클릭 위치로 어느 점인지 찾는다
   naver.maps.Event.addListener(map, 'click', e => {
+    if (document.getElementById('optPano').checked) return openPano(e.coord.lat(), e.coord.lng());
     if (document.getElementById('optScan').checked) return runScan({ x: e.coord.lng(), y: e.coord.lat() }, state.scan ? state.scan.R : 300);
     const p = state.dots && state.dots.hit(e.coord);
     // 점이 없는 곳을 누르면 고른 곳을 해제하고 목록으로 돌아간다('목록으로'와 같지만 지도는 옮기지 않는다)
@@ -1750,7 +1774,76 @@ document.getElementById('optRings').onchange = () => Object.values(state.rings).
   tab.onclick = () => peek(true);
 })();
 // 반경 분석을 끄면 지금 보던 분석을 닫고 목록으로 돌아간다. 켜 있는 동안 지도를 누르면 점 대신 그 지점을 분석한다
-document.getElementById('optScan').onchange = e => { if (!e.target.checked && state.scan) { clearSel(); renderList(); } };
+document.getElementById('optScan').onchange = e => {
+  if (e.target.checked && document.getElementById('optPano').checked) { document.getElementById('optPano').checked = false; setStreet(false); }
+  if (!e.target.checked && state.scan) { clearSel(); renderList(); }
+};
+/* 거리뷰: 지도 칸 위에 겹쳐서 연다. 파노라마는 처음 열 때 한 번만 만들고, 그 뒤로는 자리만 옮긴다.
+   토글을 켜면 거리뷰가 있는 길을 파랗게 보이고, 지도를 누르면 그 자리를 연다. 반경 분석과 지도 클릭이 겹치므로 둘 중 하나만 켠다 */
+function setStreet(on){
+  if (!state.map || !naver.maps.StreetLayer) return;
+  if (!state.street) state.street = new naver.maps.StreetLayer();
+  state.street.setMap(on ? state.map : null);
+}
+function openPano(lat, lng){
+  if (!window.naver || !naver.maps.Panorama) return;
+  const pos = new naver.maps.LatLng(lat, lng);
+  setPanoLayout(true);
+  document.getElementById('panoMsg').hidden = true;
+  if (!state.pano) {
+    state.pano = new naver.maps.Panorama('panoView', { position: pos, pov: panoPov() });
+    naver.maps.Event.addListener(state.pano, 'pano_status', st => { document.getElementById('panoMsg').hidden = st === 'OK'; });
+    // 거리뷰에서 움직이거나 둘러보면 지도의 위치 표시도 따라 옮기고 돌린다
+    naver.maps.Event.addListener(state.pano, 'pano_changed', () => markPano(true));
+    naver.maps.Event.addListener(state.pano, 'pov_changed', () => markPano(false));
+    // 파노라마는 만들 때의 칸 크기를 px로 박아 두고 따라가지 않는다. 칸 크기가 바뀌면 직접 맞춰야 길바닥 화살표가 제자리에 그려진다
+    new ResizeObserver(fitPano).observe(document.getElementById('pano'));
+  } else { fitPano(); state.pano.setPosition(pos); state.pano.setPov(panoPov()); }
+}
+// 길을 따라 움직이는 화살표는 길바닥, 수평선에서 30~45도 아래에 그려진다. 칸이 납작하면 위아래로 보이는 각이 좁아서
+// 화살표가 화면 아래로 벗어나므로, 칸 비율에 맞춰 처음 시선을 그만큼 내린다(fov 100은 가로 시야각이다)
+function panoPov(){
+  const b = document.getElementById('pano'), rad = Math.PI / 180;
+  const half = Math.atan(Math.tan(50 * rad) * b.clientHeight / b.clientWidth) / rad;
+  return { pan: 0, tilt: Math.max(-30, Math.min(0, Math.round(half - 45))), fov: 100 };
+}
+function fitPano(){
+  const b = document.getElementById('pano');
+  if (state.pano && !b.hidden && b.clientWidth) state.pano.setSize(new naver.maps.Size(b.clientWidth, b.clientHeight));
+}
+// 지도와 거리뷰를 나란히 놓거나 지도만 남긴다. 지도 칸 크기가 바뀌므로 지도에 다시 맞추게 한다
+function setPanoLayout(on){
+  document.getElementById('pano').hidden = !on;
+  document.getElementById('mapWrap').classList.toggle('pano-on', on);
+  document.body.classList.toggle('pano-on', on);
+  if (state.map) state.map.autoResize();
+  if (!on && state.panoMk) state.panoMk.setMap(null);
+}
+// 지도에 거리뷰 위치와 바라보는 방향을 표시한다. 자리를 옮겼는데 지도 화면 밖이면 지도를 그쪽으로 옮긴다
+function markPano(moved){
+  if (!state.map || !state.pano || document.getElementById('pano').hidden) return;
+  const pos = state.pano.getPosition();
+  if (!state.panoMk) {
+    const el = document.createElement('div'); el.className = 'pano-mk';
+    state.panoMk = new naver.maps.Marker({ position: pos, zIndex: 2000, clickable: false, icon: { content: el, anchor: new naver.maps.Point(0, 0) } });
+  }
+  if (!state.panoMk.getMap()) state.panoMk.setMap(state.map);
+  state.panoMk.setPosition(pos);
+  state.panoMk.getElement().firstChild.style.setProperty('--pan', state.pano.getPov().pan + 'deg');
+  if (moved && !state.map.getBounds().hasLatLng(pos)) state.map.panTo(pos);
+}
+document.getElementById('panoClose').onclick = () => setPanoLayout(false);
+document.getElementById('optPano').onchange = e => {
+  if (e.target.checked && document.getElementById('optScan').checked) {
+    document.getElementById('optScan').checked = false;
+    if (state.scan) { clearSel(); renderList(); }
+  }
+  setStreet(e.target.checked);
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-pano]');
+  if (b) { const [lat, lng] = b.dataset.pano.split(',').map(Number); openPano(lat, lng); }
+});
 document.getElementById('optPh').onchange = e => { document.getElementById('map').classList.toggle('hide-ph', !e.target.checked); if (state.dots) state.dots.draw(); markWarehouses(); };
 document.getElementById('optHosp').onchange = e => {
   document.getElementById('map').classList.toggle('hide-hosp', !e.target.checked);
@@ -1777,13 +1870,16 @@ if (!KEY || KEY === 'YOUR_CLIENT_ID') {
     <p>왼쪽 목록과 네이버지도 링크는 지도 없이도 쓸 수 있습니다.</p>`);
 } else {
   const s = document.createElement('script');
-  s.src = 'https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=' + encodeURIComponent(KEY);
+  s.src = 'https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=' + encodeURIComponent(KEY) + '&submodules=panorama';
   s.onload = () => POI_READY.then(() => {
     if (window.naver && window.naver.maps && window.naver.maps.Map) initMap();
     else showNotice('<h2>지도 스크립트를 불러오지 못했습니다</h2><p>새로고침한 뒤에도 같으면 Client ID와 등록한 Web 서비스 URL을 확인하세요.</p>');
   });
   s.onerror = () => showNotice('<h2>지도 스크립트를 불러오지 못했습니다</h2><p>인터넷 연결을 확인한 뒤 새로고침하세요.</p>');
-  document.head.appendChild(s);
+  // maps.js는 문서를 읽는 중(readyState 'loading')이면 거리뷰 모듈을 document.write로 붙이는데,
+  // 동적으로 넣은 스크립트의 document.write는 무시되어 거리뷰가 빠진다. 그래서 문서를 다 읽은 뒤에 넣는다
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => document.head.appendChild(s));
+  else document.head.appendChild(s);
 }
 </script>
 </body>
