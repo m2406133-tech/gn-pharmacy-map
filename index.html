@@ -193,6 +193,8 @@ a{color:var(--hosp)}
 #panoView{width:100%;height:100%;isolation:isolate}
 /* 닫기는 거리뷰 칸 바깥쪽 모서리에 둔다. 왼쪽 위에 두면 넓은 화면에서 지도 확대 조작부와 경계에 붙는다 */
 #panoClose{position:absolute;top:10px;right:10px;z-index:2}
+/* 거리뷰는 CSS 3D로 그려져서, 그 위에 얹는 이름표와 닫기 단추는 자기 합성 레이어를 가져야 가려지지 않는다(시선을 아래로 내리면 이름표가 사라졌다) */
+#panoClose,#panoTitle{transform:translateZ(0)}
 /* 지금 어느 곳의 거리뷰인지 보이는 이름표. 상세의 거리뷰 단추로 열었을 때만 쓴다 */
 #panoTitle{position:absolute;top:10px;left:10px;z-index:2;max-width:calc(100% - 96px);margin:0;padding:7px 12px;border-radius:6px;background:rgba(255,255,255,.95);
   box-shadow:0 1px 3px rgba(0,0,0,.25);font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
