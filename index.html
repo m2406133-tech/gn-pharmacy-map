@@ -1831,6 +1831,8 @@ function setPanoLayout(on){
   const lg = document.getElementById('legend'), was = !document.getElementById('pano').hidden;
   if (on && !was) { state.legendOpen = lg.open; lg.open = false; }
   if (!on && was) lg.open = state.legendOpen;
+  // 이름은 거리뷰 이름표에 나오므로, 지도 정보창은 닫아서 거리뷰 위치 표시를 가리지 않게 한다
+  if (on && state.iw) state.iw.close();
   document.getElementById('pano').hidden = !on;
   document.getElementById('mapWrap').classList.toggle('pano-on', on);
   document.body.classList.toggle('pano-on', on);
