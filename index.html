@@ -1795,12 +1795,13 @@ function openPano(lat, lng, name){
   const pos = new naver.maps.LatLng(lat, lng), title = document.getElementById('panoTitle');
   setPanoLayout(true);
   title.textContent = name || ''; title.hidden = !name;
+  state.panoAim = name ? pos : null;
   document.getElementById('panoMsg').hidden = true;
   if (!state.pano) {
     state.pano = new naver.maps.Panorama('panoView', { position: pos, pov: panoPov() });
     naver.maps.Event.addListener(state.pano, 'pano_status', st => { document.getElementById('panoMsg').hidden = st === 'OK'; });
     // 거리뷰에서 움직이거나 둘러보면 지도의 위치 표시도 따라 옮기고 돌린다
-    naver.maps.Event.addListener(state.pano, 'pano_changed', () => markPano(true));
+    naver.maps.Event.addListener(state.pano, 'pano_changed', () => { aimPano(); markPano(true); });
     naver.maps.Event.addListener(state.pano, 'pov_changed', () => markPano(false));
     // 파노라마는 만들 때의 칸 크기를 px로 박아 두고 따라가지 않는다. 칸 크기가 바뀌면 직접 맞춰야 길바닥 화살표가 제자리에 그려진다
     new ResizeObserver(fitPano).observe(document.getElementById('pano'));
@@ -1816,6 +1817,13 @@ function panoPov(){
 function fitPano(){
   const b = document.getElementById('pano');
   if (state.pano && !b.hidden && b.clientWidth) state.pano.setSize(new naver.maps.Size(b.clientWidth, b.clientHeight));
+}
+// 거리뷰는 고른 좌표에서 가장 가까운 촬영 지점에 놓이고 북쪽을 보고 열린다. 상세 단추로 열었다면,
+// 실제로 놓인 촬영 지점에서 그 병원·약국 쪽으로 시선을 돌려 둔다. 높이는 칸 비율에 맞춘 값을 그대로 둔다
+function aimPano(){
+  const aim = state.panoAim; if (!aim) return;
+  state.panoAim = null;
+  state.pano.setPov({ ...state.pano.getPov(), pan: state.pano.getProjection().fromCoordToPov(aim).pan });
 }
 // 지도와 거리뷰를 나란히 놓거나 지도만 남긴다. 지도 칸 크기가 바뀌므로 지도에 다시 맞추게 한다
 function setPanoLayout(on){
