@@ -202,8 +202,18 @@ a{color:var(--hosp)}
 #panoMsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;margin:0;color:#fff;font-size:14px}
 #panoMsg[hidden]{display:none}
 /* 거리뷰를 열면 지도 칸을 나눠서 지도와 거리뷰를 함께 본다. 넓은 화면은 왼쪽 지도·오른쪽 거리뷰, 좁은 화면은 위 거리뷰·아래 지도 */
-#mapWrap.pano-on #map{position:absolute;left:0;top:0;width:50%;height:100%}
-#mapWrap.pano-on #pano{left:50%}
+#mapWrap{--split:50%}
+#mapWrap.pano-on #map{position:absolute;left:0;top:0;width:var(--split);height:100%}
+#mapWrap.pano-on #pano{left:var(--split)}
+/* 지도와 거리뷰 사이 경계선. 끌어서 두 칸의 너비(좁은 화면은 높이)를 바꾼다. 잡는 폭은 넓게, 보이는 선은 가늘게 둔다 */
+#panoSplit{display:none;position:absolute;top:0;bottom:0;left:var(--split);width:14px;margin-left:-7px;z-index:60;cursor:col-resize;touch-action:none;background:none;border:0;padding:0}
+#mapWrap.pano-on #panoSplit{display:block}
+#panoSplit::before{content:'';position:absolute;left:6px;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.18)}
+#panoSplit::after{content:'';position:absolute;left:2px;top:50%;width:10px;height:44px;margin-top:-22px;border-radius:5px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35);
+  background-image:linear-gradient(90deg,transparent 3px,#9AA5A0 3px 4px,transparent 4px 6px,#9AA5A0 6px 7px,transparent 7px)}
+#panoSplit:hover::before,#panoSplit.drag::before,#panoSplit:focus-visible::before{background:var(--hosp)}
+#panoSplit:focus-visible{outline:none}
+#mapWrap.splitting{cursor:col-resize;user-select:none}
 /* 지도에 찍는 거리뷰 위치. 부채꼴이 지금 바라보는 방향이다 */
 .pano-mk{position:relative;width:0;height:0}
 .pano-mk::before{content:'';position:absolute;left:-22px;top:-22px;width:44px;height:44px;border-radius:50%;
@@ -311,8 +321,13 @@ a{color:var(--hosp)}
   .legend{bottom:22px;left:8px}
   /* 좁은 화면은 지도 칸이 낮아서, 거리뷰를 여는 동안에는 지도 칸을 키운 뒤 위아래로 나눈다 */
   body.pano-on{grid-template-rows:76dvh 1fr}
-  #mapWrap.pano-on #map{top:50%;width:100%;height:50%}
-  #mapWrap.pano-on #pano{left:0;bottom:50%}
+  #mapWrap.pano-on #map{top:var(--split);width:100%;height:calc(100% - var(--split))}
+  #mapWrap.pano-on #pano{left:0;bottom:calc(100% - var(--split))}
+  #panoSplit{left:0;right:0;width:auto;margin-left:0;top:var(--split);bottom:auto;height:16px;margin-top:-8px;cursor:row-resize}
+  #panoSplit::before{left:0;right:0;top:7px;bottom:auto;width:auto;height:2px}
+  #panoSplit::after{left:50%;top:3px;width:44px;height:10px;margin:0 0 0 -22px;
+    background-image:linear-gradient(180deg,transparent 3px,#9AA5A0 3px 4px,transparent 4px 6px,#9AA5A0 6px 7px,transparent 7px)}
+  #mapWrap.splitting{cursor:row-resize}
 }
 /* 화면이 낮으면(확대 포함) 조작부가 목록 자리를 다 차지하므로 패널 전체를 함께 스크롤한다 */
 @media (max-width: 860px) and (max-height: 700px), (max-height: 480px){
@@ -383,6 +398,7 @@ a{color:var(--hosp)}
   <div id="map"></div>
   <div id="pano" hidden><div id="panoView"></div><p id="panoTitle" hidden></p><p id="panoMsg" hidden>이 근처에는 거리뷰가 없습니다</p>
     <button type="button" class="btn" id="panoClose">닫기</button></div>
+  <button type="button" id="panoSplit" role="separator" aria-orientation="vertical" aria-label="지도와 거리뷰 크기 조절" aria-valuemin="20" aria-valuemax="80" aria-valuenow="50"></button>
   <div class="notice" id="notice" hidden></div>
   <details class="legend" id="legend" open><summary>범례</summary><div class="lg-body">
     <div><b>병원권</b>
@@ -482,7 +498,9 @@ const rankNo = (no, id) => ((state.rank[no] || []).indexOf(id) + 1);
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // 상세의 거리뷰 단추. 누르면 그 점의 좌표에서 거리뷰를 연다(파노라마는 지도 스크립트에 딸린 모듈이라 지도가 뜬 뒤에만 열린다)
-const panoBtn = o => `<button type="button" class="btn" data-pano="${o.y},${o.x}" data-pano-name="${esc(o.n)}">거리뷰</button>`;
+// 정보창과 약국 목록의 글자 링크 줄에 붙이는 거리뷰 링크. 단추와 같은 클릭 처리를 쓴다
+const panoLink = o => `<a href="#" role="button" data-pano="${o.y},${o.x}" data-pano-name="${esc(o.s || o.n)}">거리뷰</a>`;
+const panoBtn = o => `<button type="button" class="btn" data-pano="${o.y},${o.x}" data-pano-name="${esc(o.s || o.n)}">거리뷰</button>`;
 const nmapUrl = q => 'https://map.naver.com/p/search/' + encodeURIComponent(q);
 const area = h => `${h.sgg.replace(/^창원(.+구)$/, '창원 $1')} ${h.emd}`;
 const tierClass = t => t === '상급종합' ? 't1' : (t === '종합병원' ? 't2' : 't3');
@@ -734,7 +752,7 @@ function renderDetail(no){
         <div class="ph-sub">${esc(p.a)}</div>
         <div class="ph-sub">${p.t ? `<b>${esc(p.t)}</b>` : '전화번호 없음'}<span style="margin-left:10px">개설 ${esc(p.o)}</span></div>
         ${others.length ? `<div class="ph-also">다른 병원과도 가까움: ${others.join(', ')}</div>` : ''}
-        <div class="ph-links"><a href="${nmapUrl(p.q)}" target="_blank" rel="noopener">네이버지도</a><a href="${nmapUrl(p.qa)}" target="_blank" rel="noopener">주소로 보기</a></div>
+        <div class="ph-links"><a href="${nmapUrl(p.q)}" target="_blank" rel="noopener">네이버지도</a><a href="${nmapUrl(p.qa)}" target="_blank" rel="noopener">주소로 보기</a>${panoLink(p)}</div>
         ${memoBox('p', p.id)}
         ${state.edit ? rankBtns(no, p.id) : ''}
       </li>`; }).join('')}</ol>
@@ -790,7 +808,7 @@ function renderPlace(kind, id){
         <div class="ruler rz" aria-hidden="true"><i style="width:${Math.min(100, d / R * 100)}%"></i></div>
         <div class="ph-sub">${esc(p.a)}</div>
         <div class="ph-sub">${p.t ? `<b>${esc(p.t)}</b>` : '전화번호 없음'}<span style="margin-left:10px">개설 ${esc(p.o)}</span></div>
-        <div class="ph-links"><a href="${nmapUrl(hosp ? p.q : locQ(p))}" target="_blank" rel="noopener">네이버지도</a><a href="${nmapUrl(hosp ? p.qa : locQa(p))}" target="_blank" rel="noopener">주소로 보기</a></div>
+        <div class="ph-links"><a href="${nmapUrl(hosp ? p.q : locQ(p))}" target="_blank" rel="noopener">네이버지도</a><a href="${nmapUrl(hosp ? p.qa : locQa(p))}" target="_blank" rel="noopener">주소로 보기</a>${panoLink(p)}</div>
         ${memoBox(hosp ? 'p' : 'l', p.id)}
         ${mid && state.edit ? rankBtns(rno, pk(z)) : ''}
       </li>`; }).join('')}</ol>
@@ -1100,7 +1118,7 @@ function focusLoc(id, pan){
   if (pan) state.map.panTo(pos);
   const staff = [p.ps ? `약사 ${p.ps}명` : '', p.hs ? `한약사 ${p.hs}명` : ''].filter(Boolean).join(', ');
   state.iw.setContent(`<div class="iw"><strong>${esc(p.n)}${whTag('l:' + id)}</strong>${staff ? staff + '<br>' : ''}${p.t ? esc(p.t) + '<br>' : ''}${p.lic ? `심평원 자료에 아직 없어 인허가 자료로 넣은 약국(${esc(p.o)} 개설)<br>` : ''}로컬 약국, 100m 안 의원 <span class="d">${p.c100}곳</span>
-    <div style="margin-top:6px"><a href="${nmapUrl(locQ(p))}" target="_blank" rel="noopener">네이버지도</a><a href="${nmapUrl(locQa(p))}" target="_blank" rel="noopener">주소로 보기</a></div>${state.memo && state.memo.l[id] ? `<div class="iw-memo">${esc(state.memo.l[id])}</div>` : ''}</div>`);
+    <div style="margin-top:6px"><a href="${nmapUrl(locQ(p))}" target="_blank" rel="noopener">네이버지도</a><a href="${nmapUrl(locQa(p))}" target="_blank" rel="noopener">주소로 보기</a>${panoLink(p)}</div>${state.memo && state.memo.l[id] ? `<div class="iw-memo">${esc(state.memo.l[id])}</div>` : ''}</div>`);
   state.iw.open(state.map, pos);
 }
 function openPhInfo(id){
@@ -1110,7 +1128,7 @@ function openPhInfo(id){
   const edit = state.edit && inZoneOf(p, state.sel) ? rankBtns(state.sel, id, `${esc(HN[state.sel].s)} 순번`) : '';
   const staff = [p.ps ? `약사 ${p.ps}명` : '', p.hs ? `한약사 ${p.hs}명` : ''].filter(Boolean).join(', ');
   state.iw.setContent(`<div class="iw"><strong>${esc(p.n)}${whTag('p:' + id)}</strong>${staff}<br>${p.t ? esc(p.t) + '<br>' : ''}${rows}
-    <div style="margin-top:6px"><a href="${nmapUrl(p.q)}" target="_blank" rel="noopener">네이버지도</a><a href="${nmapUrl(p.qa)}" target="_blank" rel="noopener">주소로 보기</a></div>${state.memo && state.memo.p[id] ? `<div class="iw-memo">${esc(state.memo.p[id])}</div>` : ''}${edit}</div>`);
+    <div style="margin-top:6px"><a href="${nmapUrl(p.q)}" target="_blank" rel="noopener">네이버지도</a><a href="${nmapUrl(p.qa)}" target="_blank" rel="noopener">주소로 보기</a>${panoLink(p)}</div>${state.memo && state.memo.p[id] ? `<div class="iw-memo">${esc(state.memo.p[id])}</div>` : ''}${edit}</div>`);
   state.iw.open(state.map, state.pm[id].m);
 }
 
@@ -1855,6 +1873,36 @@ function markPano(moved){
   if (moved && !state.map.getBounds().hasLatLng(pos)) state.map.panTo(pos);
 }
 document.getElementById('panoClose').onclick = () => setPanoLayout(false);
+/* 경계선 끌기: 넓은 화면은 왼쪽 지도의 너비, 좁은 화면은 위쪽 거리뷰의 높이를 지도 칸 대비 20~80%로 정한다.
+   지도는 칸 크기가 바뀐 것을 스스로 모르므로 한 프레임에 한 번 autoResize로 맞춘다(거리뷰는 ResizeObserver가 맞춘다) */
+(function initSplit(){
+  const wrap = document.getElementById('mapWrap'), bar = document.getElementById('panoSplit');
+  const narrow = matchMedia('(max-width: 860px)');
+  let raf = 0;
+  const setSplit = pct => {
+    pct = Math.max(20, Math.min(80, Math.round(pct * 10) / 10));
+    wrap.style.setProperty('--split', pct + '%');
+    bar.setAttribute('aria-valuenow', Math.round(pct));
+    if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (state.map) state.map.autoResize(); });
+  };
+  const pctAt = e => { const r = wrap.getBoundingClientRect();
+    return narrow.matches ? (e.clientY - r.top) / r.height * 100 : (e.clientX - r.left) / r.width * 100; };
+  bar.addEventListener('pointerdown', e => {
+    e.preventDefault(); bar.setPointerCapture(e.pointerId);
+    bar.classList.add('drag'); wrap.classList.add('splitting');
+  });
+  bar.addEventListener('pointermove', e => { if (bar.hasPointerCapture(e.pointerId)) setSplit(pctAt(e)); });
+  const end = e => { bar.classList.remove('drag'); wrap.classList.remove('splitting'); };
+  bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end);
+  // 키보드: 화살표로 5%씩, 두 번 누르기(더블클릭)는 반반으로 되돌린다
+  bar.addEventListener('keydown', e => {
+    const d = { ArrowLeft: -5, ArrowUp: -5, ArrowRight: 5, ArrowDown: 5 }[e.key];
+    if (d) { e.preventDefault(); setSplit(parseFloat(wrap.style.getPropertyValue('--split') || 50) + d); }
+  });
+  bar.addEventListener('dblclick', () => setSplit(50));
+  const orient = () => bar.setAttribute('aria-orientation', narrow.matches ? 'horizontal' : 'vertical');
+  narrow.addEventListener('change', orient); orient();
+})();
 document.getElementById('optPano').onchange = e => {
   if (e.target.checked && document.getElementById('optScan').checked) {
     document.getElementById('optScan').checked = false;
@@ -1862,10 +1910,11 @@ document.getElementById('optPano').onchange = e => {
   }
   setStreet(e.target.checked);
 };
+// 지도 정보창은 자기 안의 클릭이 바깥으로 퍼지지 않게 막으므로, 캡처 단계에서 받는다
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-pano]');
-  if (b) { const [lat, lng] = b.dataset.pano.split(',').map(Number); openPano(lat, lng, b.dataset.panoName); }
-});
+  if (b) { e.preventDefault(); const [lat, lng] = b.dataset.pano.split(',').map(Number); openPano(lat, lng, b.dataset.panoName); }
+}, true);
 document.getElementById('optPh').onchange = e => { document.getElementById('map').classList.toggle('hide-ph', !e.target.checked); if (state.dots) state.dots.draw(); markWarehouses(); };
 document.getElementById('optHosp').onchange = e => {
   document.getElementById('map').classList.toggle('hide-hosp', !e.target.checked);
