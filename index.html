@@ -1818,7 +1818,16 @@ function openPano(lat, lng, name){
   state.panoAim = name ? pos : null;
   document.getElementById('panoMsg').hidden = true;
   if (!state.pano) {
-    state.pano = new naver.maps.Panorama('panoView', { position: pos, pov: panoPov() });
+    // hd는 문서에 없는 옵션이다. 기본은 한 면 1024px(M) 사진까지만 받아서 흐리고, hd를 켜면 2048px(L) 사진까지 받는다
+    state.pano = new naver.maps.Panorama('panoView', { position: pos, pov: panoPov(), hd: true });
+    // 사진 단계는 화면 1px에 사진이 1.2배까지 늘어나도 낮은 단계를 쓰고 기기 배율(devicePixelRatio)도 보지 않는다.
+    // 내부 함수라 이름이 바뀌면 원래 규칙대로 두고, 있으면 기기 픽셀 기준으로 늘어나지 않는 단계를 고르게 한다
+    const cube = state.pano._panoView && state.pano._panoView._panoCore && state.pano._panoView._panoCore._cubeRenderer;
+    if (cube && typeof cube._calcTileDepth === 'function') cube._calcTileDepth = function(fov){
+      const need = this._longEdge * devicePixelRatio / Math.tan(fov * Math.PI / 360);
+      for (let d = 0; d < this.maxCubeDepth; d++) if (need < 512 * 2 ** d) return d;
+      return this.maxCubeDepth - 1;
+    };
     naver.maps.Event.addListener(state.pano, 'pano_status', st => { document.getElementById('panoMsg').hidden = st === 'OK'; });
     // 거리뷰에서 움직이거나 둘러보면 지도의 위치 표시도 따라 옮기고 돌린다
     naver.maps.Event.addListener(state.pano, 'pano_changed', () => { aimPano(); markPano(true); });
