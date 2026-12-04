@@ -18,8 +18,9 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
+/* 줄 높이를 100%로 고정한다. 브라우저 확장 프로그램이 body에 넣은 요소가 둘째 줄을 만들어 남는 높이를 나눠 가지면 아래에 흰 빈칸이 생긴다 */
 body{font-family:"IBM Plex Sans KR",system-ui,sans-serif;color:var(--ink);background:var(--paper);
-  font-size:14px;line-height:1.5;font-variant-numeric:tabular-nums;display:grid;grid-template-columns:var(--panel-w) minmax(0,1fr);position:fixed;inset:0;height:auto;overflow:hidden}
+  font-size:14px;line-height:1.5;font-variant-numeric:tabular-nums;display:grid;grid-template-columns:var(--panel-w) minmax(0,1fr);grid-template-rows:100%;height:100dvh;overflow:hidden}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
 a{color:var(--hosp)}
 :focus-visible{outline:2px solid var(--ring);outline-offset:2px}
