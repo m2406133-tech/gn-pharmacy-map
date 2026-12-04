@@ -19,7 +19,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{font-family:"IBM Plex Sans KR",system-ui,sans-serif;color:var(--ink);background:var(--paper);
-  font-size:14px;line-height:1.5;font-variant-numeric:tabular-nums;display:grid;grid-template-columns:var(--panel-w) 1fr;height:100dvh;overflow:hidden}
+  font-size:14px;line-height:1.5;font-variant-numeric:tabular-nums;display:grid;grid-template-columns:var(--panel-w) minmax(0,1fr);position:fixed;inset:0;height:auto;overflow:hidden}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
 a{color:var(--hosp)}
 :focus-visible{outline:2px solid var(--ring);outline-offset:2px}
@@ -298,7 +298,7 @@ a{color:var(--hosp)}
 .ad-list small{display:block;color:#555}
 @media (max-width: 860px){ .ad-dlg{inset:auto 0 0 0 !important;width:100vw;height:48dvh;max-height:48dvh;border-radius:10px 10px 0 0} .ad-dlg.folded{height:auto} .ad-head{cursor:auto} }
 @media (max-width: 860px){
-  body{grid-template-columns:1fr;grid-template-rows:52dvh 1fr;overflow:hidden}
+  body{grid-template-columns:minmax(0,1fr);grid-template-rows:52dvh 1fr;overflow:hidden}
   #mapWrap{grid-row:1}
   #panel{grid-row:2;border-right:0;border-top:1px solid var(--line)}
   .controls{padding:12px 16px 10px;flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:14px;row-gap:8px}
