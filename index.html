@@ -529,7 +529,7 @@ const loadDraft = (k = RANK_KEY) => { try { return JSON.parse(store.get(k)); } c
 // memoPub이 null이면 메모를 읽지 못한 것이므로(토큰 없음·권한 없음) 메모 화면을 그리지 않는다
 state.pub = {}; state.rank = state.pub; state.edit = false; state.msg = '';
 // 유동인구 칸(관리자만, 아래 '유동인구 칸' 참고). renderEditBar가 먼저 쓰므로 여기서 만든다
-const flow = { on: false, data: null, shapes: [], d: 0, b: 0, s: 50, src: 's', niceL: null, nv: 0 };   // src: 's' 소상공인365, 'n' 나이스비즈맵 / niceL: 나이스 길 선, nv: 나이스 보기
+const flow = { on: false, data: null, groups: {}, d: 0, b: 0, s: 50, src: 's', niceL: null, nv: 0 };   // src: 's' 소상공인365, 'n' 나이스비즈맵 / groups: 지도 도형 묶음(flowGroup), niceL: 나이스 길 선, nv: 나이스 보기
 state.wh = {};
 state.memoPub = null; state.memo = null;
 const rankNo = (no, id) => ((state.rank[no] || []).indexOf(id) + 1);
@@ -1839,9 +1839,14 @@ async function toggleFlow(on = !flow.on){
       { top: 20, right: 20, bottom: 40, left: box.offsetWidth + 24 });   // 왼쪽 위 유동인구 상자 폭만큼 비운다
   }
 }
+// 도형은 묶음(나이스 'n', 소상공인 50m 's50'·100m 's100')마다 처음 한 번만 만들고, 다시 그릴 때는 색·투명도·쌓는 순서만 고친다.
+// 네이버 지도에서 도형을 지우는(setMap(null)) 일은 지도 위 도형 수에 비례해 느려(선 2천 개면 6초) 지우지 않고 숨긴다(setVisible)
+function flowGroup(key, cells, make){
+  return flow.groups[key] || (flow.groups[key] = cells.map(c => ({ c, s: make(c) })));
+}
 function drawFlow(){
-  flow.shapes.forEach(s => s.setMap(null)); flow.shapes = [];
-  const n = flow.src === 'n';
+  const n = flow.src === 'n', key = !flow.on ? '' : n ? 'n' : 's' + flow.s;
+  for (const k in flow.groups) if (k !== key) flow.groups[k].forEach(o => o.s.forEach(x => x.getVisible() && x.setVisible(false)));
   [['flowSbiz', !n], ['flowReadS', !n], ['flowNice', n], ['flowReadN', n]].forEach(([id, on]) => document.getElementById(id).hidden = !on);
   document.getElementById('flowSrcS').setAttribute('aria-pressed', !n); document.getElementById('flowSrcN').setAttribute('aria-pressed', n);
   document.getElementById('flowTopH').textContent = n ? '붐비는 길' : '붐비는 칸';
@@ -1859,12 +1864,16 @@ function drawFlow(){
     head = `시간당 인원${est ? ' <b class="flow-est">추정</b>' : ''}`;
   }
   const faint = c => flow.nv && c.e;   // 나이스 하루 외 보기에서 받은 칸 밖(비율을 섞은 추정)은 흐리게
-  if (n)   // 나이스 길 선: 값이 큰 길을 위에 그린다. 흰 테두리 선을 먼저 깔아 지도 위에서 잘 보이게 한다
-    [...cs].sort((a, b) => v(a) - v(b)).forEach((c, i) => { const path = c.g.map(([a, b]) => new naver.maps.LatLng(a, b));
-      flow.shapes.push(new naver.maps.Polyline({ map: state.map, path, clickable: false, strokeColor: '#fff', strokeWeight: 9, strokeOpacity: faint(c) ? .4 : .9, strokeLineCap: 'round', zIndex: 5 + i * 2 }),
-        new naver.maps.Polyline({ map: state.map, path, clickable: false, strokeColor: color(v(c)), strokeWeight: 6, strokeOpacity: faint(c) ? .3 : 1, strokeLineCap: 'round', zIndex: 6 + i * 2 })); });
-  else cs.forEach(c => flow.shapes.push(new naver.maps.Polygon({ map: state.map, paths: [c.p.map(([a, b]) => new naver.maps.LatLng(a, b))],
-    clickable: false, strokeColor: '#fff', strokeWeight: .8, strokeOpacity: .7, fillColor: color(v(c)), fillOpacity: .6, zIndex: 5 })));
+  const line = (path, o) => new naver.maps.Polyline({ map: state.map, path, clickable: false, strokeLineCap: 'round', visible: false, ...o });
+  if (n)   // 나이스 길 선: 값이 큰 길을 위에 그린다. 흰 테두리 선을 아래에 깔아 지도 위에서 잘 보이게 한다
+    [...flowGroup(key, cs, c => { const path = c.g.map(([a, b]) => new naver.maps.LatLng(a, b));
+      return [line(path, { strokeColor: '#fff', strokeWeight: 9 }), line(path, { strokeWeight: 6 })]; })]
+      .sort((a, b) => v(a.c) - v(b.c)).forEach(({ c, s: [w, l] }, i) => {
+        w.setOptions({ strokeOpacity: faint(c) ? .4 : .9, zIndex: 5 + i * 2, visible: true });
+        l.setOptions({ strokeColor: color(v(c)), strokeOpacity: faint(c) ? .3 : 1, zIndex: 6 + i * 2, visible: true }); });
+  else flowGroup(key, cs, c => [new naver.maps.Polygon({ map: state.map, paths: [c.p.map(([a, b]) => new naver.maps.LatLng(a, b))], clickable: false,
+      strokeColor: '#fff', strokeWeight: .8, strokeOpacity: .7, fillOpacity: .6, zIndex: 5, visible: false })])
+    .forEach(({ c, s: [p] }) => p.setOptions({ fillColor: color(v(c)), visible: true }));
   document.getElementById('flowLg').innerHTML = `<span>${head}</span>`
     + steps.map((s, i) => `<span><i style="background:${s}"></i>${range(i)}</span>`).reverse().join('');
   document.getElementById('flowTop').innerHTML = [...cs].sort((a, b) => v(b) - v(a)).slice(0, 5)
