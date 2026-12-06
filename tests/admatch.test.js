@@ -105,6 +105,25 @@ test('점수와 순위: 시군·읍면동으로 거르고 점수, ✗ 개수, �
   assert.equal(r[1].score, 1);
 });
 
+test('같은 건물: 처방 의원 수(bc)와 독점(solo)으로 거르고 ✓를 단다', () => {
+  // bc는 같은 건물(도로명 주소가 같은 곳)의 의원·중소병원 수, bp는 그 건물의 약국 수(자기 포함)
+  const cs = [
+    C({ key: 'l:a', name: '가약국', bc: 1, bp: 1 }),
+    C({ key: 'l:b', name: '나약국', bc: 1, bp: 2 }),
+    C({ key: 'l:c', name: '다약국', bc: 2, bp: 1 }),
+    C({ key: 'l:d', name: '라약국', bc: 0, bp: 1 }),
+  ];
+  assert.deepEqual(M.rank(cs, Q({ bc: 1 }), BASIS).map(r => r.c.key), ['l:a', 'l:b']);
+  assert.deepEqual(M.rank(cs, Q({ solo: true }), BASIS).map(r => r.c.key), ['l:a', 'l:c', 'l:d']);
+  assert.deepEqual(M.rank(cs, Q({ bc: 1, solo: true }), BASIS).map(r => r.c.key), ['l:a']);
+  const m = mark(M.judge(cs[0], Q({ bc: 1, solo: true }), BASIS), '건물');
+  assert.equal(m.v, 'ok');
+  assert.equal(m.t, '같은 건물 의원 1곳·약국 1곳');
+  assert.equal(mark(M.judge(cs[1], Q({ solo: true }), BASIS), '건물').v, 'no');
+  assert.equal(M.scored(Q({ bc: 1 })), true);
+  assert.equal(M.scored(Q({ solo: true })), true);
+});
+
 test('점수를 매기는 조건이 없으면 scored는 false', () => {
   assert.equal(M.scored(Q({ region: '진주', emd: '북면' })), false);
   assert.equal(M.scored(Q({ depts: ['11'] })), true);

@@ -31,11 +31,27 @@ test('toQuery: 범위 밖 값과 모르는 값은 비운다', () => {
   const q = A.toQuery({ region: '전체', emd: ' 북면 ', shop: 'gen', depts: ['11', '11', '99'], joint: true, fee: 2200, days: 77,
     ps: 0, py: 15, year: 1800, close: '6시', sat: 'off', sun: 'x', clues: '' }, REGIONS, DEPTS, FEE);
   assert.deepEqual(q, { region: '', emd: '북면', shop: 'gen', depts: ['11'], joint: true, fee: 2200, days: 0,
-    ps: 0, py: 15, year: 0, close: '', sat: 'off', sun: '' });
+    ps: 0, py: 15, year: 0, close: '', sat: 'off', sun: '', bc: 0, solo: false });
   assert.equal(A.toQuery({ region: '진주', days: 75, close: '18:00' }, REGIONS, DEPTS, FEE).region, '진주');
   assert.equal(A.toQuery({ days: 75 }, REGIONS, DEPTS, FEE).days, 75);
   assert.equal(A.toQuery({ region: '창원마산합포구' }, [...REGIONS, '창원마산합포구'], DEPTS, FEE).region, '창원마산합포구');
   assert.equal(A.toQuery({ region: '창원마산합포구' }, REGIONS, DEPTS, FEE).region, '');
+});
+
+test('toQuery: 같은 건물 처방 의원 수와 독점', () => {
+  const q = A.toQuery({ bc: 1, solo: true }, REGIONS, DEPTS, FEE);
+  assert.equal(q.bc, 1);
+  assert.equal(q.solo, true);
+  const z = A.toQuery({ bc: 0, solo: 'yes' }, REGIONS, DEPTS, FEE);
+  assert.equal(z.bc, 0);
+  assert.equal(z.solo, false);
+  const s = A.querySchema(REGIONS, DEPTS).properties;
+  assert.equal(s.bc.type, 'integer');
+  assert.equal(s.solo.type, 'boolean');
+});
+
+test('후보 한 줄: 같은 건물 의원·약국 수', () => {
+  assert.match(A.candLine({ c: C({ bc: 1, bp: 1 }), score: 0 }, {}), /같은 건물 의원 1곳·약국 1곳/);
 });
 
 test('후보 한 줄: 약사·평수·개설·영업시간·주변 과목을 넣는다', () => {

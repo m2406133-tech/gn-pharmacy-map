@@ -27,7 +27,9 @@
         '다만 "근무시간"처럼 사람이 일하는 시간이라고 밝혀 적은 것은 영업시간과 다를 수 있으니 옮기지 않는다. 없으면 ""'),
       sat: s('토요일 영업. 휴무 "off", 오전만 "am", 종일 "full", 모르면 "unknown"', ['unknown', 'off', 'am', 'full']),
       sun: s('일·공휴일. 휴무 "off", 영업 "open", 모르면 "unknown"', ['unknown', 'off', 'open']),
-      clues: s('위 칸에 넣지 못한 단서(층, 건물, 주변 시설, 일 처방 건수 등)를 한 줄로'),
+      bc: n('약국과 같은 건물에 있는 처방 의원 수(치과 제외). "처방과1"이면 1. 없으면 0'),
+      solo: { type: 'boolean', description: '건물 안에 약국이 이 약국 하나라고 적혀 있으면(예: "독점", "독점특약") true' },
+      clues: s('위 칸에 넣지 못한 단서(층, 건물, 주변 시설, 일 처방 건수, 일매(하루 일반약 매출) 등)를 한 줄로'),
     };
     return { type: 'object', properties: props, required: Object.keys(props), additionalProperties: false };
   }
@@ -77,6 +79,7 @@
       `개설일 ${c.opened || '없음'}`, `영업 ${hoursText(c.hr)}`,
       `가까운 병원 ${(c.hosp || []).map(h => `${h.n}(${h.typ}${h.d ? `, 의사 ${h.d}명` : ''}, ${h.g}m)`).join(', ') || '없음'}`,
       `주변 의원 ${c.nearDp.length}곳(과목: ${near})`,
+      ...(c.bc == null ? [] : [`같은 건물 의원 ${c.bc}곳·약국 ${c.bp}곳`]),
       `규칙 점수 ${r.score}`].join(' | ');
   }
 
@@ -113,6 +116,7 @@
       ps: int(o.ps, 1, 20), py: int(o.py, 1, 500), year: int(o.year, 1950, 2100),
       close: /^\d\d:\d\d$/.test(o.close || '') ? o.close : '',
       sat: one(o.sat, ['off', 'am', 'full']), sun: one(o.sun, ['off', 'open']),
+      bc: int(o.bc, 1, 20), solo: o.solo === true,
     };
   }
   // 모델이 고른 key 가운데 후보에 있는 것만 남긴다

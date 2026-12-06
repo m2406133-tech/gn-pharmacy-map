@@ -294,6 +294,7 @@ a{color:var(--hosp)}
 .ad-grid select{width:auto}
 .ad-grid input[type=number]{width:6.5em}
 .ad-grid input[name=emd]{width:7em}
+.ad-grid label.ad-check{flex-direction:row;align-items:center;align-self:flex-end;gap:4px}
 .ad-depts{display:flex;flex-wrap:wrap;gap:4px 10px;margin:10px 0;padding:6px 10px;border:1px solid var(--line);border-radius:6px;font-size:12.5px}
 .ad-depts label{display:flex;align-items:center;gap:4px}
 .ad-go{width:100%;padding:8px;border-radius:6px}
@@ -388,6 +389,8 @@ a{color:var(--hosp)}
           <label>평일 마감<input name="close" type="time"></label>
           <label>토요일<select name="sat"><option value="">모름</option><option value="off">휴무</option><option value="am">오전만</option><option value="full">종일</option></select></label>
           <label>일·공휴일<select name="sun"><option value="">모름</option><option value="off">휴무</option><option value="open">영업</option></select></label>
+          <label>같은 건물 처방과 수<input name="bc" type="number" min="1" placeholder="예: 1" inputmode="numeric"></label>
+          <label class="ad-check"><input type="checkbox" name="solo">독점(건물 안 약국 1곳)</label>
         </div>
         <fieldset class="ad-depts" id="adDepts"><legend>처방 과목</legend></fieldset>
         <button type="submit" class="ad-go ad-go2">조건으로 다시 찾기</button>
@@ -1410,8 +1413,14 @@ function adCandidates(){
   // AI가 광고의 병원 단서(종병 앞, 병원 인수 등)와 맞춰 볼 수 있게 300m 안의 병원을 가까운 순으로 두 곳까지 넣는다
   const hosp = p => H.concat(LOC.m).map(h => ({ n: h.n, typ: h.typ, d: h.d || 0, g: Math.round(gap(p, h)) }))
     .filter(h => h.g <= 300).sort((a, b) => a.g - b.g).slice(0, 2);
+  // 같은 건물은 도로명 주소(쉼표·괄호 앞)가 같은 곳으로 본다. 거리(30m 등)로 재면 붙어 있는 옆 건물 약국 때문에 독점 약국이 빠진다.
+  // bc는 그 건물의 의원·중소병원 수(치과는 dn에만 있어 세지 않는다), bp는 그 건물의 약국 수(자기 포함)
+  const bk = x => (x.a || '').split(',')[0].replace(/\(.*$/, '').replace(/\s+/g, ' ').trim();
+  const nC = {}, nP = {};
+  LOC.c.concat(LOC.m).forEach(x => { nC[bk(x)] = (nC[bk(x)] || 0) + 1; });
+  P.concat(LOC.p).forEach(x => { nP[bk(x)] = (nP[bk(x)] || 0) + 1; });
   const mk = (key, p, ar, hr) => ({ key, name: p.n, sgg: p.sgg, emd: p.emd || '', pk: p.pk, ps: p.ps || 0, area: ar ?? null,
-    opened: p.o || '', hr: hr || null, nearDp: near(p), smallMid: small(p), hosp: hosp(p) });
+    opened: p.o || '', hr: hr || null, nearDp: near(p), smallMid: small(p), hosp: hosp(p), bc: nC[bk(p)] || 0, bp: nP[bk(p)] || 1 });
   adCands = P.map(p => mk('p:' + p.id, p, (LOC.hp || {})[p.id], (LOC.hh || {})[p.id]))
     .concat(LOC.p.map(p => mk('l:' + p.id, p, p.ar, p.hr)));
   return adCands;
@@ -1421,7 +1430,7 @@ function adQuery(f){
   return { region: v('region') === '전체' ? '' : v('region'), emd: v('emd'), shop: v('shop'),
     depts: [...f.querySelectorAll('[name=dept]:checked')].map(x => x.value), joint: f.elements.joint.checked,
     fee: num('fee'), days: num('days'), ps: num('ps'), py: num('py'), year: num('year'),
-    close: v('close'), sat: v('sat'), sun: v('sun') };
+    close: v('close'), sat: v('sat'), sun: v('sun'), bc: num('bc'), solo: f.elements.solo.checked };
 }
 function adRender(rs){
   document.getElementById('adList').innerHTML = rs.map(r => `<li><button type="button" data-adgo="${r.c.key}">
@@ -1512,8 +1521,8 @@ async function adKeySave(){
 function adFill(f, q){
   const E = f.elements, n = v => v || '';
   E.region.value = q.region || '전체'; E.emd.value = q.emd; E.shop.value = q.shop; E.days.value = n(q.days);
-  ['fee', 'ps', 'py', 'year'].forEach(k => { E[k].value = n(q[k]); });
-  E.close.value = q.close; E.sat.value = q.sat; E.sun.value = q.sun; E.joint.checked = q.joint;
+  ['fee', 'ps', 'py', 'year', 'bc'].forEach(k => { E[k].value = n(q[k]); });
+  E.close.value = q.close; E.sat.value = q.sat; E.sun.value = q.sun; E.joint.checked = q.joint; E.solo.checked = !!q.solo;
   f.querySelectorAll('[name=dept]').forEach(x => { x.checked = q.depts.includes(x.value); });
 }
 let adBusy = false, adSeq = 0;

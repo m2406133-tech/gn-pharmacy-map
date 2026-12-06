@@ -51,6 +51,11 @@
       add('과목', hit === 0 ? 'no' : hit < q.depts.length || (q.joint && !one) ? 'mid' : 'ok',
         `고른 과목 ${hit}/${q.depts.length}` + (q.joint ? (one ? ', 한 의원에 모두' : ', 한 의원에 모두는 아님') : ''));
     }
+    // 광고의 "처방과N"(같은 건물 처방 의원 수, 치과 제외)과 "독점"(건물 안 약국이 하나). rank는 이 둘로 후보를 거른다
+    if (q.bc || q.solo) {
+      const hit = (!q.bc || c.bc === q.bc) && (!q.solo || c.bp === 1);
+      add('건물', hit ? 'ok' : 'no', `같은 건물 의원 ${c.bc}곳·약국 ${c.bp}곳`);
+    }
     if (q.ps) add('약사', c.ps === q.ps ? 'ok' : 'mid', `신고 약사 ${c.ps}명`);
     if (q.fee) {
       const n = needPharm(q, c.hr), d = Math.abs(n - c.ps);
@@ -91,12 +96,14 @@
     return { marks, score: marks.reduce((t, m) => t + (PT[m.v] || 0), 0), miss: marks.filter(m => m.v === 'no').length };
   }
 
-  const scored = q => !!(q.shop || q.depts.length || q.ps || q.fee || q.py || q.year || q.close || q.sat || q.sun);
+  const scored = q => !!(q.shop || q.depts.length || q.ps || q.fee || q.py || q.year || q.close || q.sat || q.sun || q.bc || q.solo);
 
-  // 시군·읍면동만 후보를 거르고, 나머지 조건은 점수만 매긴다. 점수 높은 순, ✗ 적은 순, 이름 순이다
+  // 시군·읍면동과 같은 건물 조건(처방 의원 수, 독점)만 후보를 거르고, 나머지 조건은 점수만 매긴다.
+  // 같은 건물 조건은 주소로 확인하는 사실이라 거르는 데 쓴다. 점수 높은 순, ✗ 적은 순, 이름 순이다
   function rank(cands, q, basis, limit = 20) {
     const emd = q.emd.trim();
-    return cands.filter(c => (!q.region || c.sgg.startsWith(q.region)) && (!emd || c.emd.includes(emd)))
+    return cands.filter(c => (!q.region || c.sgg.startsWith(q.region)) && (!emd || c.emd.includes(emd)) &&
+        (!q.bc || c.bc === q.bc) && (!q.solo || c.bp === 1))
       .map(c => ({ c, ...judge(c, q, basis) }))
       .sort((a, b) => b.score - a.score || a.miss - b.miss || a.c.name.localeCompare(b.c.name, 'ko'))
       .slice(0, limit);
