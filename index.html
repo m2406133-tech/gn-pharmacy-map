@@ -142,6 +142,16 @@ a{color:var(--hosp)}
 .notice ol{padding-left:18px;margin:8px 0 0}
 .notice code{background:var(--tint);padding:1px 5px;border-radius:4px;font-size:12.5px}
 .legend{position:absolute;left:12px;bottom:28px;background:rgba(255,255,255,.95);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px;z-index:5}
+.flow-box{position:absolute;left:12px;top:12px;z-index:6;width:236px;max-height:calc(100% - 24px);overflow:auto;background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px}
+.flow-box[hidden]{display:none}
+.flow-head{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px}
+.flow-head b{font-size:13px}.flow-head button{border:0;background:none;font-size:16px;line-height:1;cursor:pointer;color:var(--muted);padding:2px 4px}
+.flow-box select{width:100%;margin:0 0 4px;font:inherit;padding:3px 4px;border:1px solid var(--line);border-radius:5px;background:#fff}
+.flow-lg{display:flex;flex-direction:column;gap:2px;margin:6px 0;font-variant-numeric:tabular-nums}
+.flow-lg span{display:flex;align-items:center;gap:6px}.flow-lg i{width:18px;height:11px;border-radius:2px;display:inline-block}
+.flow-box ol{margin:2px 0 0;padding-left:16px}.flow-box li{margin:1px 0}
+.flow-box summary{margin-top:6px;color:var(--muted);cursor:pointer}.flow-box p{margin:4px 0 0;color:var(--muted);line-height:1.5}
+.flow-est{color:#8a5a00;background:#fff4cc;border-radius:3px;padding:0 4px;font-weight:600}
 .legend summary{font-size:11px;font-weight:600;color:var(--muted);cursor:pointer;padding:2px 0}
 .legend div{display:flex;flex-direction:column;gap:4px}
 .legend .lg-body{flex-direction:row;gap:14px;margin:4px 0 2px}
@@ -400,6 +410,14 @@ a{color:var(--hosp)}
   <div id="pano" hidden><div id="panoView"></div><p id="panoTitle" hidden></p><p id="panoMsg" hidden>이 근처에는 거리뷰가 없습니다</p>
     <button type="button" class="btn" id="panoClose">닫기</button></div>
   <button type="button" id="panoSplit" role="separator" aria-orientation="vertical" aria-label="지도와 거리뷰 크기 조절" aria-valuemin="20" aria-valuemax="80" aria-valuenow="50"></button>
+  <div class="flow-box" id="flowBox" hidden aria-label="유동인구 칸">
+    <div class="flow-head"><b>유동인구 (2026년 9월)</b><button type="button" data-act="flowclose" aria-label="유동인구 칸 닫기">×</button></div>
+    <select id="flowDay" aria-label="요일"></select><select id="flowBand" aria-label="시간대"></select>
+    <select id="flowSize" aria-label="칸 크기"><option value="50">50m 칸</option><option value="100">100m 칸</option></select>
+    <div class="flow-lg" id="flowLg"></div>
+    <b>붐비는 칸</b><ol id="flowTop"></ol>
+    <details><summary>읽는 법</summary><p>칸 색은 시간당 인원입니다. 소상공인365 상세분석(SKT 추정)을 칸마다 따로 돌려 받은 값입니다. 요일과 시간대를 함께 고르면 그 요일 하루 인원에 시간대 비율을 곱한 추정입니다. 휴대폰 신호 기반이라 길과 건물 안을 구분하지 못합니다.</p></details>
+  </div>
   <div class="notice" id="notice" hidden></div>
   <details class="legend" id="legend" open><summary>범례</summary><div class="lg-body">
     <div><b>병원권</b>
@@ -423,6 +441,7 @@ a{color:var(--hosp)}
 <script src="adai.js"></script>
 <script src="bldg.js"></script>
 <script src="scan.js"></script>
+<script src="flow.js"></script>
 <script>
 /* ===== 설정: 네이버 클라우드에서 발급받은 Client ID를 넣으세요 ===== */
 const NCP_KEY_ID = 'ojaq60eret';
@@ -493,6 +512,8 @@ const store = box(() => localStorage), sess = box(() => sessionStorage);
 const loadDraft = (k = RANK_KEY) => { try { return JSON.parse(store.get(k)); } catch { return null; } };
 // memoPub이 null이면 메모를 읽지 못한 것이므로(토큰 없음·권한 없음) 메모 화면을 그리지 않는다
 state.pub = {}; state.rank = state.pub; state.edit = false; state.msg = '';
+// 유동인구 칸(관리자만, 아래 '유동인구 칸' 참고). renderEditBar가 먼저 쓰므로 여기서 만든다
+const flow = { on: false, data: null, shapes: [], d: 0, b: 0, s: 50 };
 state.wh = {};
 state.memoPub = null; state.memo = null;
 const rankNo = (no, id) => ((state.rank[no] || []).indexOf(id) + 1);
@@ -1324,8 +1345,8 @@ const memoBox = (kind, key) => {
 function renderEditBar(){
   const msg = state.msg ? `<span class="edit-msg">${esc(state.msg)}</span>` : '';
   document.getElementById('editBar').innerHTML = !state.edit
-    ? `<button type="button" class="edit-open" data-act="edit">편집</button>${sess.get(TOKEN_KEY) ? '<button type="button" class="edit-open" data-act="ad">매물 찾기</button>' : ''}${msg}`
-    : `<div class="edit-bar"><span>${esc(state.msg || (dirty() ? '저장하지 않은 변경이 있습니다.' : '병원권 병원이나 중소병원을 고르면 약국마다 순번(1~3번) 버튼이 나옵니다. 메모는 병원·의원·약국 어디에나 적을 수 있습니다.'))}</span><button type="button" data-act="save">저장</button><button type="button" data-act="done">편집 끝내기</button></div>`;
+    ? `<button type="button" class="edit-open" data-act="edit">편집</button>${sess.get(TOKEN_KEY) ? '<button type="button" class="edit-open" data-act="ad">매물 찾기</button><button type="button" class="edit-open" data-act="flow" aria-pressed="' + flow.on + '">유동인구</button>' : ''}${msg}`
+    : `<div class="edit-bar"><span>${esc(state.msg || (dirty() ? '저장하지 않은 변경이 있습니다.' : '병원권 병원이나 중소병원을 고르면 약국마다 순번(1~3번) 버튼이 나옵니다. 메모는 병원·의원·약국 어디에나 적을 수 있습니다.'))}</span><button type="button" data-act="save">저장</button><button type="button" data-act="done">편집 끝내기</button><button type="button" data-act="flow" aria-pressed="${flow.on}">유동인구</button></div>`;
 }
 // 네이버 정보창이 클릭 전파를 막으므로 캡처 단계에서 받는다
 document.addEventListener('click', e => {
@@ -1335,6 +1356,8 @@ document.addEventListener('click', e => {
   else if (act === 'save') saveAll();
   else if (act === 'done') endEdit();
   else if (act === 'ad') openAd();
+  else if (act === 'flow') toggleFlow();
+  else if (act === 'flowclose') toggleFlow(false);
   else if (act === 'adclose') document.getElementById('adDlg').close();
   else if (act === 'adfold') adFold(!document.getElementById('adDlg').classList.contains('folded'));
   else if (act === 'adai') adAiRun();
@@ -1749,9 +1772,9 @@ function initMap(){
   naver.maps.Event.addListener(map, 'mousemove', e => {
     const p = state.dots && state.dots.hit(e.coord);
     mapEl.style.cursor = p ? 'pointer' : '';
-    if (!p) { tip.hidden = true; return; }
-    const x = (p.kind === 'l' ? LOC.P : p.kind === 'm' ? LOC.M : LOC.C)[p.id];
-    tip.textContent = p.kind === 'l' ? phTitle('l:' + p.id, x) : x.n;
+    const text = p ? (p.kind === 'l' ? phTitle('l:' + p.id, LOC.P[p.id]) : (p.kind === 'm' ? LOC.M : LOC.C)[p.id].n) : flowTip(e.coord);
+    if (!text) { tip.hidden = true; return; }
+    tip.textContent = text;
     const r = mapEl.getBoundingClientRect(), x0 = r.left + e.offset.x, y0 = r.top + e.offset.y;
     tip.hidden = false;
     // 화면 오른쪽 끝에서는 글이 잘리지 않게 커서 왼쪽에 띄운다
@@ -1767,6 +1790,53 @@ function initMap(){
   else if (state.psel) selectPh(state.psel);
   else fitRegion();
 }
+
+/* ---------- 유동인구 칸 (관리자만) ----------
+   편집 비밀번호로 토큰을 연 탭에서만 '유동인구' 단추가 나온다(매물 찾기와 같다). 누르면 flow.json(tools/build_flow.py)을 받아
+   용원 드림빌딩·용원로 칸을 요일·시간대별 시간당 인원 색으로 그린다. 칸은 클릭을 받지 않아 지도 클릭(반경 분석·거리뷰·고르기)을 막지 않고,
+   마우스를 올린 칸은 지도 mousemove에서 Flow.hit로 찾아 말풍선에 보인다 */
+const flowCells = () => flow.on && flow.data ? flow.data['c' + flow.s] : [];
+async function toggleFlow(on = !flow.on){
+  if (on && !sess.get(TOKEN_KEY)) return;
+  if (on && !flow.data) {
+    flow.data = await VER_READY.then(ver => getData('flow', ver)).then(r => r.ok ? r.json() : null).catch(() => null);
+    if (!flow.data) { state.msg = '유동인구 데이터를 불러오지 못했습니다.'; return renderEditBar(); }
+  }
+  flow.on = on;
+  document.getElementById('flowBox').hidden = !on;
+  renderEditBar(); drawFlow();
+  if (on && state.map) {
+    document.getElementById('legend').open = false;   // 범례가 칸을 가리지 않게 접는다
+    const ps = flowCells().flatMap(c => c.p), box = document.getElementById('flowBox');
+    state.map.fitBounds(new naver.maps.LatLngBounds(
+      new naver.maps.LatLng(Math.min(...ps.map(p => p[0])), Math.min(...ps.map(p => p[1]))),
+      new naver.maps.LatLng(Math.max(...ps.map(p => p[0])), Math.max(...ps.map(p => p[1])))),
+      { top: 20, right: 20, bottom: 40, left: box.offsetWidth + 24 });   // 왼쪽 위 유동인구 상자 폭만큼 비운다
+  }
+}
+function drawFlow(){
+  flow.shapes.forEach(s => s.setMap(null)); flow.shapes = [];
+  const cs = flowCells(); if (!cs.length || !state.map) return;
+  const th = Flow.thresholds(cs), v = c => Flow.val(c, flow.d, flow.b), est = Flow.isEst(flow.d, flow.b);
+  cs.forEach(c => flow.shapes.push(new naver.maps.Polygon({ map: state.map, paths: [c.p.map(([a, b]) => new naver.maps.LatLng(a, b))],
+    clickable: false, strokeColor: '#fff', strokeWeight: .8, strokeOpacity: .7, fillColor: Flow.color(v(c), th), fillOpacity: .55, zIndex: 5 })));
+  const range = i => i === 0 ? `${th[0]}명 미만` : i === 6 ? `${th[5]}명 이상` : `${th[i - 1]} ~ ${th[i] - 1}명`;
+  document.getElementById('flowLg').innerHTML = `<span>시간당 인원${est ? ' <b class="flow-est">추정</b>' : ''}</span>`
+    + Flow.STEPS.map((s, i) => `<span><i style="background:${s}"></i>${range(i)}</span>`).reverse().join('');
+  document.getElementById('flowTop').innerHTML = [...cs].sort((a, b) => v(b) - v(a)).slice(0, 5)
+    .map(c => `<li>${esc(c.l.split(' / ')[0])} · 시간당 ${Math.round(v(c)).toLocaleString()}명</li>`).join('');
+}
+function flowTip(coord){
+  const c = Flow.hit(flowCells(), coord.lat(), coord.lng()); if (!c) return '';
+  return `${c.l} · ${Flow.DAYS[flow.d]} ${Flow.BANDS[flow.b].k} 시간당 ${Math.round(Flow.val(c, flow.d, flow.b)).toLocaleString()}명`
+    + (Flow.isEst(flow.d, flow.b) ? ' (추정)' : '') + ` · 하루 ${c.t.reduce((a, x) => a + x, 0).toLocaleString()}명`;
+}
+(function initFlow(){
+  const sel = (id, labels, key) => { const el = document.getElementById(id);
+    if (labels) el.innerHTML = labels.map((t, i) => `<option value="${i}">${t}</option>`).join('');
+    el.onchange = () => { flow[key] = +el.value; drawFlow(); }; };
+  sel('flowDay', Flow.DAYS, 'd'); sel('flowBand', Flow.BANDS.map(b => b.k), 'b'); sel('flowSize', null, 's');
+})();
 
 /* ---------- options ---------- */
 const ringsOn = () => document.getElementById('optRings').checked && state.groups.hosp;
