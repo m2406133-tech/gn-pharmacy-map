@@ -42,8 +42,8 @@
   }
 
   /* 나이스비즈맵(주황). 비공개 저장소 gn-pharmacy-memo의 두 파일로 만든다(2026년 10월).
-     - nice_road.json links: 길 구간마다 [하루 평균 인원, [dx, dy, ...]] (드림빌딩 기준 동·북 m, 꺾이는 점만)
-     길 선(niceLinks) 하나가 나이스 원래 해상도 구간 하나다(10m 측정점을 값이 바뀌는 곳마다 끊음).
+     - nice_road.json links: 길 구간마다 [하루 평균 인원, [dx, dy, ...]] (지역 기준점 o, 없으면 드림빌딩 기준 동·북 m, 꺾이는 점만)
+     길 선(niceLinks)은 길 점을 값이 바뀌는 곳마다 끊은 구간이다. 길 점 값은 그 점이 든 나이스 칸(약 50m)의 하루 인원과 같다(440구간 중 427 일치).
      - nice.json p: 상세 조회한 나이스 칸(약 50m) [cellId, 이름, 위도, 경도, 연령 20·30·40·50·60+ [남%, 여%], 시간대 7칸 %, 월~일 %, 5~10월 일평균]
      구간이 받은 칸 안에 있으면 그 칸 비율을 그대로 쓰고, 밖이면 칸 비율을 거리 제곱 역수로 섞은 추정이다(mix) */
   const NICE_O = [35.101287, 128.809933], NICE_LAT = (35.10173 - 35.101287) / 50, NICE_LNG = (128.810481 - 128.809933) / 50;
@@ -70,7 +70,7 @@
   }
   // 받은 나이스 칸(약 50m)의 비율. 자리가 어느 칸 안에 들면 그 칸 값을 그대로 쓰고(e: false),
   // 받은 칸 밖이면 칸 비율을 거리 제곱 역수로 섞는다(e: true, 추정)
-  const sites = pts => pts.map(p => ({ x: (p[3] - NICE_O[1]) / NICE_LNG, y: (p[2] - NICE_O[0]) / NICE_LAT, a: p[4], t: p[5], d: p[6] }));
+  const sites = (pts, o) => pts.map(p => ({ x: (p[3] - o[1]) / NICE_LNG, y: (p[2] - o[0]) / NICE_LAT, a: p[4], t: p[5], d: p[6] }));
   function mix(S, x, y) {
     const own = S.find(q => Math.abs(q.x - x) <= 25 && Math.abs(q.y - y) <= 25.5);
     if (own) return { t: own.t, d: own.d, a: own.a, e: false };
@@ -80,16 +80,17 @@
     const r = v => +(v / W).toFixed(2);
     return { t: t.map(r), d: d.map(r), a: a.map(([m, f]) => [r(m), r(f)]), e: true };
   }
-  const ll = (x, y) => [+(NICE_O[0] + y * NICE_LAT).toFixed(6), +(NICE_O[1] + x * NICE_LNG).toFixed(6)];
-  const where = (x, y) => `드림빌딩 ${y >= 0 ? '북' : '남'}${Math.abs(Math.round(y))}m·${x >= 0 ? '동' : '서'}${Math.abs(Math.round(x))}m`;
+  const ll = (o, x, y) => [+(o[0] + y * NICE_LAT).toFixed(6), +(o[1] + x * NICE_LNG).toFixed(6)];
+  const where = (name, x, y) => `${name} ${y >= 0 ? '북' : '남'}${Math.abs(Math.round(y))}m·${x >= 0 ? '동' : '서'}${Math.abs(Math.round(x))}m`;
 
-  /* 나이스 원래 해상도: 길 구간 하나가 선 하나다. v = 그 구간 하루 인원(나이스 값 그대로), 비율은 구간 가운데 자리의 섞은 값 */
-  function niceLinks(links, pts) {
-    const S = sites(pts);
+  /* 나이스 원래 해상도: 길 구간 하나가 선 하나다. v = 그 구간 하루 인원(나이스 값 그대로), 비율은 구간 가운데 자리의 섞은 값.
+     o·name은 그 지역 기준점(dx·dy의 0)과 이름이다. 지역 파일에 없으면 드림빌딩이다 */
+  function niceLinks(links, pts, o = NICE_O, name = '드림빌딩') {
+    const S = sites(pts, o);
     return links.filter(([, s]) => s.length >= 4).map(([n, s]) => {
       const q = dense(s), [x, y] = q[Math.floor(q.length / 2)];
       let len = 0; for (let i = 1; i < q.length; i++) len += Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]);
-      return { l: `${where(x, y)} 길 (${Math.round(len)}m 구간)`, v: n, ...mix(S, x, y), g: q.filter((_, i) => i === 0 || i === q.length - 1 || i % 2 === 0).map(([a, b]) => ll(a, b)) };
+      return { l: `${where(name, x, y)} 길 (${Math.round(len)}m 구간)`, v: n, ...mix(S, x, y), g: q.filter((_, i) => i === 0 || i === q.length - 1 || i % 2 === 0).map(([a, b]) => ll(o, a, b)) };
     });
   }
   // 점(위도, 경도)에서 maxM 미터 안의 가장 가까운 길. 없으면 null
