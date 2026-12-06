@@ -109,7 +109,17 @@
       .slice(0, limit);
   }
 
-  const AdMatch = { FEE, defaultDays, needPharm, judge, scored, rank };
+  // AI에 넘길 후보: 점수 순 상위 min곳에, min번째와 점수가 같은 후보를 max곳까지 더한다.
+  // 동점이면 이름 순이라 min곳에서 자르면 이름이 뒤쪽인 약국은 AI가 보지 못한다(같은 건물 조건으로 거르면 대부분 동점이다)
+  function forAi(rs, min = 30, max = 150) {
+    if (rs.length <= min) return rs;
+    const s = rs[min - 1].score;
+    let n = min;
+    while (n < rs.length && n < max && rs[n].score === s) n++;
+    return rs.slice(0, n);
+  }
+
+  const AdMatch = { FEE, defaultDays, needPharm, judge, scored, rank, forAi };
   if (typeof module === 'object' && module.exports) module.exports = AdMatch;
   else root.AdMatch = AdMatch;
 })(this);

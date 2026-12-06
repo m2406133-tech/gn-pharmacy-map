@@ -124,6 +124,14 @@ test('같은 건물: 처방 의원 수(bc)와 독점(solo)으로 거르고 ✓�
   assert.equal(M.scored(Q({ solo: true })), true);
 });
 
+test('forAi: 상위 min곳에 그 마지막 점수와 같은 후보를 max곳까지 더한다', () => {
+  const rs = [5, 4, 4, 4, 4, 3].map((score, i) => ({ c: { key: 'l:' + i }, score }));
+  assert.deepEqual(M.forAi(rs, 2, 10).map(r => r.c.key), ['l:0', 'l:1', 'l:2', 'l:3', 'l:4']);
+  assert.deepEqual(M.forAi(rs, 2, 3).map(r => r.c.key), ['l:0', 'l:1', 'l:2']);
+  assert.deepEqual(M.forAi(rs, 1, 10).map(r => r.c.key), ['l:0']);
+  assert.equal(M.forAi(rs, 10, 20).length, 6);
+});
+
 test('점수를 매기는 조건이 없으면 scored는 false', () => {
   assert.equal(M.scored(Q({ region: '진주', emd: '북면' })), false);
   assert.equal(M.scored(Q({ depts: ['11'] })), true);

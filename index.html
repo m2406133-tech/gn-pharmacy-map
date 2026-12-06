@@ -455,8 +455,9 @@ a{color:var(--hosp)}
   </div></details>
 </main>
 
-<script src="admatch.js"></script>
-<script src="adai.js"></script>
+<!-- 매물 찾기 규칙과 AI 코드는 고칠 때마다 v를 올린다. 안 올리면 브라우저가 예전 파일을 써서 새 index.html과 어긋난다 -->
+<script src="admatch.js?v=2"></script>
+<script src="adai.js?v=2"></script>
 <script src="bldg.js"></script>
 <script src="scan.js"></script>
 <script src="flow.js"></script>
@@ -1548,7 +1549,7 @@ async function adAiRun(){
     if (seq !== adSeq) return;
     adFill(f, q);
     if (!AdMatch.scored(q) && !q.region) { msg.textContent = '광고에서 비교할 조건을 찾지 못했습니다. 칸을 직접 채워 주세요.'; return; }
-    const rs = AdMatch.rank(adCandidates(), q, LOC.basis, 30);
+    const rs = AdMatch.forAi(AdMatch.rank(adCandidates(), q, LOC.basis, Infinity));
     if (!rs.length) { msg.textContent = '광고 지역에 맞는 약국이 없습니다. 시군·읍면동을 확인해 주세요.'; return; }
     adRender(rs.slice(0, 20));
     msg.textContent = `규칙 점수 상위 ${rs.length}곳을 AI가 광고와 대조하는 중입니다…`;
