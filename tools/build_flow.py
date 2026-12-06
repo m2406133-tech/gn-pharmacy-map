@@ -5,6 +5,8 @@
 두 곳에 함께 있는 칸은 같은 값이라 한 번만 넣는다. 100m 칸은 50m 칸 4개를 더해 만든다(계산).
 용원 시가지 나머지 100m 칸(yw100.json)은 상세분석을 100m 칸으로 직접 돌려 받은 값이고, 50m 칸 4개가 다 있는 자리는 받지 않았다.
 '정보가 부족하여 분석이 어렵다'고 답한 5칸은 빠져 있다. 꼭짓점은 기존 칸 격자에 맞춰 계산한 값이다(오차 수 cm).
+같은 시가지를 50m로 나눈 나머지 칸(yw50.json, 419칸)도 직접 받았다. 분석을 거부한 33칸(부산 경계·드림빌딩 북쪽 일부)은 빠져 있다.
+100m 칸은 직접 받은 값(yw100.json)이 있으면 그것을 쓰고, 없을 때만 50m 칸 4개를 더한다.
 
 usage: python tools/build_flow.py [원본 자료 폴더]
 """
@@ -41,10 +43,12 @@ def build():
             s += f" / 안골로 교차로에서 동쪽 {east}m · 용원로 {'북' if side > 0 else '남'}쪽 {abs(round(side / 5) * 5)}m"
         return s
 
-    by = {(c['dx'], c['dy']): c for c in cells50 + yw_cells}
+    by = {(c['dx'], c['dy']): c for c in cells50 + yw_cells + load('yw50.json')}
+    yw100 = load('yw100.json')
+    direct = {(c['dx'], c['dy']) for c in yw100}   # 100m로 직접 받은 칸은 50m 4개의 합 대신 그 값을 쓴다
     c100 = []
     for (dx, dy) in by:
-        if (dx - 25) % 100 or (dy - 25) % 100:
+        if (dx - 25) % 100 or (dy - 25) % 100 or (dx + 25, dy + 25) in direct:
             continue   # (dx, dy)가 100m 칸의 남서쪽 50m 칸일 때만
         kids = [by.get(k) for k in [(dx, dy), (dx + 50, dy), (dx + 50, dy + 50), (dx, dy + 50)]]
         if not all(kids):
@@ -54,7 +58,7 @@ def build():
                      't': [sum(k['time'][i] for k in kids) for i in range(6)],
                      'd': [sum(k['day'][i] for k in kids) for i in range(7)],
                      'p': [sw['poly'][0], se['poly'][1], ne['poly'][2], nw['poly'][3]]})
-    c100 += [{'l': label(c['dx'], c['dy']), 't': c['time'], 'd': c['day'], 'p': c['poly']} for c in load('yw100.json')]
+    c100 += [{'l': label(c['dx'], c['dy']), 't': c['time'], 'd': c['day'], 'p': c['poly']} for c in yw100]
     c50 = [{'l': label(dx, dy), 't': c['time'], 'd': c['day'], 'p': c['poly']} for (dx, dy), c in by.items()]
     for c in c50 + c100:
         c['p'] = [[round(a, 6), round(b, 6)] for a, b in c['p']]
