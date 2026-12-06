@@ -1,6 +1,6 @@
 """유동인구 칸(flow.json)을 만든다. 관리자만 지도에 켜는 '유동인구' 레이어(flow.js)가 읽는다.
 
-원본은 '용원 유동인구' 작업 폴더의 자료다. 소상공인365 상세분석을 50m 칸마다 따로 돌려 받은 유동인구(2026년 9월, SKT 추정)로,
+원본은 flow/자료/ 다(예전 '용원 유동인구\만들기'에서 옮겨 옴). 소상공인365 상세분석을 50m 칸마다 따로 돌려 받은 유동인구(2026년 9월, SKT 추정)로,
 드림빌딩(안골로 338) 반경 200m 칸(cells50.json)과 용원로 칸(ywplan.json의 칸 목록, cells50.json·yw_new.json에서 값)을 합친다.
 두 곳에 함께 있는 칸은 같은 값이라 한 번만 넣는다. 100m 칸은 50m 칸 4개를 더해 만든다(계산).
 
@@ -10,7 +10,7 @@ import json, sys
 from pathlib import Path
 import dataio
 
-SRC = Path(sys.argv[1]) if len(sys.argv) > 1 else dataio.ROOT.parent.parent / '용원 유동인구' / '만들기' / '자료'
+SRC = Path(sys.argv[1]) if len(sys.argv) > 1 else dataio.ROOT / 'flow' / '자료'
 
 
 def load(name):
