@@ -3,6 +3,8 @@
 원본은 flow/자료/ 다(예전 '용원 유동인구\만들기'에서 옮겨 옴). 소상공인365 상세분석을 50m 칸마다 따로 돌려 받은 유동인구(2026년 9월, SKT 추정)로,
 드림빌딩(안골로 338) 반경 200m 칸(cells50.json)과 용원로 칸(ywplan.json의 칸 목록, cells50.json·yw_new.json에서 값)을 합친다.
 두 곳에 함께 있는 칸은 같은 값이라 한 번만 넣는다. 100m 칸은 50m 칸 4개를 더해 만든다(계산).
+용원 시가지 나머지 100m 칸(yw100.json)은 상세분석을 100m 칸으로 직접 돌려 받은 값이고, 50m 칸 4개가 다 있는 자리는 받지 않았다.
+'정보가 부족하여 분석이 어렵다'고 답한 5칸은 빠져 있다. 꼭짓점은 기존 칸 격자에 맞춰 계산한 값이다(오차 수 cm).
 
 usage: python tools/build_flow.py [원본 자료 폴더]
 """
@@ -52,6 +54,7 @@ def build():
                      't': [sum(k['time'][i] for k in kids) for i in range(6)],
                      'd': [sum(k['day'][i] for k in kids) for i in range(7)],
                      'p': [sw['poly'][0], se['poly'][1], ne['poly'][2], nw['poly'][3]]})
+    c100 += [{'l': label(c['dx'], c['dy']), 't': c['time'], 'd': c['day'], 'p': c['poly']} for c in load('yw100.json')]
     c50 = [{'l': label(dx, dy), 't': c['time'], 'd': c['day'], 'p': c['poly']} for (dx, dy), c in by.items()]
     for c in c50 + c100:
         c['p'] = [[round(a, 6), round(b, 6)] for a, b in c['p']]
