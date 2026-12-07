@@ -725,7 +725,7 @@ function renderPhRows(){
   el.innerHTML = xs.slice(0, n).map(({ p, key }) => { const ls = linksOf(key), z = ls[0];
     return `
     <button type="button" class="h-row" data-rx="${key}">
-      <span class="spec rx"><b>${p.ps}</b><small>약사</small></span>
+      <span class="spec rx"><b>${p.lic && !p.ps ? '?' : p.ps}</b><small>약사</small></span>
       <span><span class="h-name">${esc(p.n)}${whTag(key)}${p.pk === 'h' ? '<span class="ph-grp">병원권</span>' : ''}</span>
         <span class="h-meta">${esc(area(p))}</span>
         <span class="h-sub">${z ? `${esc(linkName(z))}에서 ${z.d}m${ls.length > 1 ? ` 외 ${ls.length - 1}곳` : ''}` : '반경 안 병원·의원 없음'}</span>${byTime ? `
@@ -735,7 +735,7 @@ function renderPhRows(){
 // 약국 상세. 연계된 병원·의원을 누르면 그 상세로 넘어간다
 function renderPh(key){
   const p = phByKey(key), hosp = key[0] === 'p', ls = linksOf(key);
-  const staff = [`약사 ${p.ps}명`, p.hs ? `한약사 ${p.hs}명` : ''].filter(Boolean).join(', '), hrs = hoursText(key);
+  const staff = [psText(p), p.hs ? `한약사 ${p.hs}명` : ''].filter(Boolean).join(', '), hrs = hoursText(key);
   const d = document.getElementById('detail');
   d.innerHTML = `
     <button type="button" class="back" id="back">목록으로</button>
@@ -890,7 +890,7 @@ function scanSets(){
     houses: HOUSE.h,
     docs: H.map(h => ({ x: h.x, y: h.y, d: h.tot, n: h.s, key: 'h:' + h.no }))
       .concat(LOC.m.map(m => ({ x: m.x, y: m.y, d: m.d, n: m.n, key: 'm:' + m.id })), LOC.c.map(c => ({ x: c.x, y: c.y, d: c.d, n: c.n, key: 'c:' + c.id }))),
-    pharms: P.map(p => ({ x: p.x, y: p.y, ps: p.ps, n: p.n, key: 'p:' + p.id })).concat(LOC.p.map(p => ({ x: p.x, y: p.y, ps: p.ps, n: p.n, key: 'l:' + p.id }))),
+    pharms: P.map(p => ({ x: p.x, y: p.y, ps: p.ps, n: p.n, key: 'p:' + p.id })).concat(LOC.p.map(p => ({ x: p.x, y: p.y, ps: p.ps, lic: p.lic, n: p.n, key: 'l:' + p.id }))),
   };
 }
 function renderScan(){
@@ -916,7 +916,7 @@ function renderScan(){
     <div class="sec-h"><h3>병원·의원 ${r.docs.length}곳 · 의사 ${r.d}명</h3><span>병원권 병원, 중소병원, 로컬 의원을 모두 셉니다(치과 제외).</span></div>
     <ol class="scan-list">${r.docs.map(z => row(z, z.x.n, `의사 ${z.x.d}명`)).join('') || '<li>반경 안 병원·의원 없음</li>'}</ol>
     <div class="sec-h"><h3>약국 ${r.pharms.length}곳 · 약사 ${r.ps}명</h3></div>
-    <ol class="scan-list">${r.pharms.map(z => row(z, z.x.n, `약사 ${z.x.ps}명`)).join('') || '<li>반경 안 약국 없음</li>'}</ol>
+    <ol class="scan-list">${r.pharms.map(z => row(z, z.x.n, psText(z.x))).join('') || '<li>반경 안 약국 없음</li>'}</ol>
     <p class="note">거리는 지도에 표시된 위치 기준 직선거리입니다. 의사·약사 수는 심평원 신고 인원입니다.</p>`;
   document.getElementById('list').hidden = true;
   d.hidden = false;
@@ -1031,7 +1031,9 @@ const poopHtml = ps => { const L = poopLayout(ps), k = poopInk();
   return `<span class="wp" style="width:${L.hw * 2}px;height:${L.hh * 2}px" aria-hidden="true">${L.pts.map(([x, y]) => `<i style="left:${L.hw + x - k.ox}px;top:${L.hh + y - k.oy}px">💩</i>`).join('')}</span>`; };
 // 약국 마커 그림: 창고형약국이면 💩, 아니면 캡슐. key는 'p:약국 id' 또는 'l:로컬 약국 id'다
 const pharmIcon = (key, p) => isWh(key) ? poopHtml(p.ps) : pillSvg(p.ps, p.tilt, p.pk, p.hs);
-const phTitle = (key, p) => `${p.n} (약사 ${p.ps}명${p.hs ? `, 한약사 ${p.hs}명` : ''}${isWh(key) ? ', 창고형약국' : ''})`;
+// 인허가 자료로 넣은 신규 약국은 약사 수를 아직 몰라서 0 대신 '미확인'으로 쓴다(다음 심평원 자료에서 채워진다)
+const psText = p => p.lic && !p.ps ? '약사 수 미확인' : `약사 ${p.ps}명`;
+const phTitle = (key, p) => `${p.n} (${psText(p)}${p.hs ? `, 한약사 ${p.hs}명` : ''}${isWh(key) ? ', 창고형약국' : ''})`;
 // 인허가 자료로 확인한 폐업·휴업 문구. 영업 중이면 빈 글이다
 const stText = x => !x.st ? '' : `${x.st === '휴업' ? '휴업 중' : x.st + ' 폐업'} (인허가 자료 ${LOC.lb} 기준)`;
 // 가까이 붙은 약국은 기울기를 서로 반대로 해 구분한다. tilt는 -1(기본)과 1(좌우를 뒤집은 기울기)이다.
