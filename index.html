@@ -1864,7 +1864,7 @@ function initMap(){
     const p = state.dots && state.dots.hit(e.coord);
     mapEl.style.cursor = p ? 'pointer' : '';
     const x = p && (p.kind === 'l' ? LOC.P : p.kind === 'm' ? LOC.M : LOC.C)[p.id];
-    const text = p ? (p.kind === 'l' ? phTitle('l:' + p.id, x) : x.n) + (x.st ? ` · ${x.st === '휴업' ? '휴업' : '폐업'}` : '') : flowTip(e.coord);
+    const text = p ? (p.kind === 'l' ? phTitle('l:' + p.id, x) : x.n) + (x.st ? ` · ${x.st === '휴업' ? '휴업' : x.st + ' 폐업'}` : x.lic ? ` · ${x.o} 개설` : '') : flowTip(e.coord);
     if (!text) { tip.hidden = true; return; }
     tip.textContent = text;
     const r = mapEl.getBoundingClientRect(), x0 = r.left + e.offset.x, y0 = r.top + e.offset.y;
