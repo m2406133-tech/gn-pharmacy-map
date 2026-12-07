@@ -578,7 +578,7 @@ function hoursText(key){
 
 /* 중소병원(m)과 로컬 의원(c)·약국(p)은 local.json(tools/build_local.py로 만든다)에 있다. 수천 곳이라 HTML 마커 대신
    캔버스 한 장에 점으로 그리고, 고른 병원·의원과 그 주변 로컬 약국만 HTML 마커로 띄운다 */
-const LOC = { basis:'', err:false, m:[], c:[], p:[], B:[], M:{}, C:{}, P:{} };
+const LOC = { basis:'', err:false, m:[], c:[], p:[], B:[], M:{}, C:{}, P:{}, shut:[] };
 const place = (kind, id) => (kind === 'm' ? LOC.M : LOC.C)[id];
 const placeR = (kind, x) => kind === 'm' ? x.zr : ZONE;   // 중소병원은 병원 반경(zoneR), 로컬 의원은 ZONE
 const gap = (a, b) => { const k = Math.PI / 180;
@@ -1601,14 +1601,25 @@ Promise.all([VER_READY.then(ver => getData('local', ver)).then(r => r.ok ? r.jso
   const byId = xs => Object.fromEntries(xs.map(x => [x.id, x]));
   [['m', 'm'], ['c', 'c'], ['p', 'l']].forEach(([k, pre]) => L[k].forEach(x => { const v = poi[pre + ':' + x.id]; if (v) { x.x = v[0]; x.y = v[1]; } }));
   L.m.concat(L.c, L.p).forEach(x => { x.m = merc(x.x, x.y); });
+  /* 인허가 자료로 폐업·휴업이 확인된 곳(행의 st, 병원권 약국은 hst)은 지도에만 점선 표지로 남기고 계산에서 뺀다.
+     개수·100m·반경 분석·메디컬 빌딩·매물 찾기·AI로 특정은 모두 LOC.m·c·p와 P를 쓰므로, 그 배열에서 빼고 LOC.shut에 따로 둔다.
+     병원권 약국은 P와 HTML 마커에서 빼고 로컬 약국 색인(LOC.P)에 넣어, 캔버스 표지·정보창·상세를 로컬 약국과 같이 쓴다 */
+  const hst = L.hst || {};
+  P.filter(p => hst[p.id]).forEach(p => {
+    P.splice(P.indexOf(p), 1);
+    const o = state.pm[p.id]; if (o) { o.m.setMap(null); delete state.pm[p.id]; }
+    L.p.push(Object.assign(p, { st: hst[p.id], m: merc(p.x, p.y) }));
+  });
   assignTilt(L.p, P);   // 병원권 약국과 가까운 로컬 약국도 그 약국과 반대로 기울인다
   L.m.forEach(m => { m.zr = zoneR(m.d); });   // 중소병원은 의사가 적어 ZONE과 거의 같다
-  Object.assign(LOC, L, { M: byId(L.m), C: byId(L.c), P: byId(L.p) });
+  Object.assign(LOC, L, { M: byId(L.m), C: byId(L.c), P: byId(L.p),
+    shut: [['m', 'm'], ['c', 'c'], ['p', 'l']].flatMap(([g, k]) => L[g].filter(x => x.st).map(x => ({ k, x }))) });
+  ['m', 'c', 'p'].forEach(g => { LOC[g] = L[g].filter(x => !x.st); });
   applyZones();   // 로컬 의원 자료가 와야 병원권과 의원권에 함께 든 약국을 가를 수 있다
-  assignKind(L.p, L.m);
-  assignKind(P.filter(p => p.pk !== 'h'), L.m);   // 병원권 병원에서 멀거나 의원에 딸린 약국도 중소병원 반경 안이면 중소병원 약국이다
+  assignKind(LOC.p, LOC.m);
+  assignKind(P.filter(p => p.pk !== 'h'), LOC.m);   // 병원권 병원에서 멀거나 의원에 딸린 약국도 중소병원 반경 안이면 중소병원 약국이다
   P.forEach(paintPm);
-  LOC.B = Bldg.medicalBuildings(L.c, bn, MED_MIN);
+  LOC.B = Bldg.medicalBuildings(LOC.c, bn, MED_MIN);
   renderSummary(); renderRows(); addDots(); markWarehouses();
 }).catch(() => { LOC.err = true; renderSummary(); renderRows(); });
 
