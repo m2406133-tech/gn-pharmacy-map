@@ -1622,7 +1622,7 @@ Promise.all([VER_READY.then(ver => getData('local', ver)).then(r => r.ok ? r.jso
   P.filter(p => hst[p.id]).forEach(p => {
     P.splice(P.indexOf(p), 1);
     const o = state.pm[p.id]; if (o) { o.m.setMap(null); delete state.pm[p.id]; }
-    L.p.push(Object.assign(p, { st: hst[p.id], m: merc(p.x, p.y) }));
+    L.p.push(Object.assign(p, { st: hst[p.id], m: merc(p.x, p.y), r: HN[p.h[0][0]].r, c100: L.c.filter(c => !c.st && gap(p, c) <= 100).length }));
   });
   assignTilt(L.p, P);   // 병원권 약국과 가까운 로컬 약국도 그 약국과 반대로 기울인다
   L.m.forEach(m => { m.zr = zoneR(m.d); });   // 중소병원은 의사가 적어 ZONE과 거의 같다
@@ -1740,7 +1740,7 @@ function addDots(){
       const shutOn = { l: document.getElementById('optPh').checked, c: state.groups.loc, m: state.groups.mid };
       const fam = getComputedStyle(document.body).fontFamily;
       LOC.shut.forEach(({ k, x }) => {
-        if (!shutOn[k]) return;
+        if (!shutOn[k] || (k === 'l' && !phOn(x))) return;
         const px = this.px(x.m), py = this.py(x.m);
         if (px < -30 || py < -30 || px > W + 30 || py > Hh + 30) return;
         const big = zoom >= 15, closed = x.st !== '휴업';
