@@ -283,38 +283,39 @@ a{color:var(--hosp)}
 
 /* 매물 찾기: 편집 비밀번호를 넣은 브라우저에서만 여는 입력판. 좁은 화면에서는 아래쪽 절반을 덮는다 */
 /* 넓은 화면에서는 지도 왼쪽 위(확대·축소 단추는 오른쪽 위)에 띄우고, 제목줄을 끌어 옮길 수 있다(initAd). 옮긴 위치는 저장하지 않는다 */
-.ad-dlg{position:fixed;inset:12px auto auto calc(var(--panel-w) + 12px);margin:0;width:min(420px,calc(100vw - var(--panel-w) - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);box-shadow:0 6px 24px rgba(0,0,0,.18);z-index:50}
+.ad-dlg{position:fixed;inset:12px auto auto calc(var(--panel-w) + 12px);margin:0;width:min(460px,calc(100vw - var(--panel-w) - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);box-shadow:0 6px 24px rgba(0,0,0,.18);z-index:50;font-size:15px}
+.ad-dlg input,.ad-dlg select,.ad-dlg textarea{font:inherit;font-size:14.5px}
 .ad-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;cursor:move;touch-action:none;user-select:none}
 .ad-head button{border:0;background:none;font-size:18px;padding:2px 6px}
-.ad-head .ad-fold{margin-right:6px;padding:3px 10px;border:1px solid var(--line);border-radius:6px;background:#fff;font-size:13px;font-weight:600}
+.ad-head .ad-fold{margin-right:6px;padding:3px 10px;border:1px solid var(--line);border-radius:6px;background:#fff;font-size:14.5px;font-weight:600}
 /* 접으면 제목줄만 남긴다. 입력과 결과는 그대로 둔다 */
 .ad-dlg.folded form>:not(.ad-head),.ad-dlg.folded #adMsg,.ad-dlg.folded #adList{display:none}
 .ad-dlg.folded .ad-head{margin-bottom:0}
 /* 칸은 넣을 값 길이만큼만 넓히고 한 줄에 여러 개를 흘려 놓는다(숫자는 4~5자리, 선택은 가장 긴 선택지 폭) */
 .ad-grid{display:flex;flex-wrap:wrap;gap:8px 12px}
-.ad-grid label{display:flex;flex-direction:column;gap:2px;font-size:12.5px}
+.ad-grid label{display:flex;flex-direction:column;gap:2px;font-size:14px}
 .ad-grid select{width:auto}
 .ad-grid input[type=number]{width:6.5em}
 .ad-grid input[name=emd]{width:7em}
 .ad-grid label.ad-check{flex-direction:row;align-items:center;align-self:flex-end;gap:4px}
-.ad-depts{display:flex;flex-wrap:wrap;gap:4px 10px;margin:10px 0;padding:6px 10px;border:1px solid var(--line);border-radius:6px;font-size:12.5px}
+.ad-depts{display:flex;flex-wrap:wrap;gap:4px 10px;margin:10px 0;padding:6px 10px;border:1px solid var(--line);border-radius:6px;font-size:14px}
 .ad-depts label{display:flex;align-items:center;gap:4px}
 .ad-go{width:100%;padding:8px;border-radius:6px}
-.ad-run{display:flex;gap:6px}.ad-run .ad-go{flex:1}.ad-run button+button{white-space:nowrap;font-size:12.5px}
+.ad-run{display:flex;gap:6px}.ad-run .ad-go{flex:1}.ad-run button+button{white-space:nowrap;font-size:14px}
 .ad-list{list-style:none;margin:10px 0 0;padding:0}
-.ad-raw{display:flex;flex-direction:column;gap:2px;font-size:12.5px;margin-bottom:6px}
-.ad-raw textarea{width:100%;box-sizing:border-box;font:inherit;font-size:13px;resize:vertical}
+.ad-raw{display:flex;flex-direction:column;gap:2px;font-size:14px;margin-bottom:6px}
+.ad-raw textarea{width:100%;box-sizing:border-box;font:inherit;font-size:14.5px;resize:vertical}
 .ad-key{display:flex;gap:6px;margin-bottom:6px}.ad-key[hidden]{display:none}.ad-key input{flex:1;min-width:0}
-.ad-sub{margin:12px 0 6px;font-size:12.5px;color:#555}
+.ad-sub{margin:12px 0 6px;font-size:14px;color:#555}
 .ad-ai:empty{display:none}
-.ad-ai{margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:#f7f9fc;font-size:13px}
+.ad-ai{margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:#f7f9fc;font-size:14.5px}
 .ad-ai p{margin:0 0 4px}
 .ad-ai ol{margin:0;padding:0;list-style:none}
 .ad-ai button{display:block;width:100%;padding:6px 2px;border:0;border-top:1px solid var(--line);background:none;text-align:left}
 .ad-list button{display:block;width:100%;padding:8px 4px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
 .ad-score{float:right;font-weight:600}
-.ad-marks{display:block;font-size:12.5px}
-.ad-list small{display:block;color:#555}
+.ad-marks{display:block;font-size:14px}
+.ad-list small{display:block;color:#555;font-size:14px}
 @media (max-width: 860px){ .ad-dlg{inset:auto 0 0 0 !important;width:100vw;height:48dvh;max-height:48dvh;border-radius:10px 10px 0 0} .ad-dlg.folded{height:auto} .ad-head{cursor:auto} }
 @media (max-width: 860px){
   body{grid-template-columns:minmax(0,1fr);grid-template-rows:52dvh 1fr;overflow:hidden}
