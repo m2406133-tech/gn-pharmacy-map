@@ -1869,7 +1869,9 @@ function initMap(){
     const text = p ? (p.kind === 'l' ? phTitle('l:' + p.id, x) : x.n) + (x.st ? ` · ${x.st === '휴업' ? '휴업' : x.st + ' 폐업'}` : x.lic ? ` · ${x.o} 개설` : '') : flowTip(e.coord);
     if (!text) { tip.hidden = true; return; }
     tip.textContent = text;
-    const r = mapEl.getBoundingClientRect(), x0 = r.left + e.offset.x, y0 = r.top + e.offset.y;
+    // e.offset에 지도 상자 위치를 더하면 실제 마우스 위치와 어긋날 때가 있어서, 브라우저 이벤트의 마우스 좌표를 쓴다
+    const d = e.domEvent, r = mapEl.getBoundingClientRect();
+    const x0 = d ? d.clientX : r.left + e.offset.x, y0 = d ? d.clientY : r.top + e.offset.y;
     tip.hidden = false;
     // 화면 오른쪽 끝에서는 글이 잘리지 않게 커서 왼쪽에 띄운다
     const left = x0 + 12 + tip.offsetWidth > innerWidth ? x0 - 12 - tip.offsetWidth : x0 + 12;
