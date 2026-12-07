@@ -169,6 +169,7 @@ a{color:var(--hosp)}
 .lg-h{width:18px;height:18px;border-radius:50%;background:var(--hosp) var(--cross) center/60% no-repeat;border:2px solid #fff;box-shadow:0 0 0 1px var(--hosp)}
 .lg-p,.lg-mp,.lg-lp{width:20px;height:8.5px;border-radius:4.3px;border:.7px solid rgba(30,25,25,.6);background:linear-gradient(90deg,var(--c) 50%,#F6B80A 50%);transform:rotate(-50deg);margin:0 1px}
 .lg-p{--c:#24479A}.lg-mp{--c:#A8432A}.lg-lp{--c:#17753F}
+.lg-new{font-style:normal;font-size:9px;font-weight:700;color:#fff;background:#E8590C;border-radius:3px;padding:1px 3px;line-height:1.2}
 .lg-r{width:14px;height:14px;border-radius:50%;border:1.5px dashed var(--hosp)}
 .lg-b{width:18px;height:12px;border-radius:3px;border:1.5px dashed var(--loc);background:rgba(23,117,63,.1)}
 .lg-n{font-style:normal;font-size:10.5px;font-weight:700;line-height:1;color:#fff;background:var(--ink);padding:2px 4px;border-radius:3px}
@@ -451,7 +452,11 @@ a{color:var(--hosp)}
       <span><i class="lg-c"></i>의원</span>
       <span><i class="lg-b"></i>메디컬 빌딩 (의원 <span data-medmin>3</span>곳 이상, 확대하면 보임)</span>
       <span><i class="lg-lp"></i>약국 (병원 반경 밖, 작은 병원 포함)</span>
-      <span id="lgWh" hidden><i class="lg-w">💩</i>창고형약국 (💩 1개 = 약사 1명)</span></div>
+      <span id="lgWh" hidden><i class="lg-w">💩</i>창고형약국 (💩 1개 = 약사 1명)</span>
+      <b>인허가 자료</b>
+      <span><svg width="22" height="20" viewBox="-11 -10 22 20" aria-hidden="true"><rect x="-10" y="-6" width="20" height="12" rx="6" transform="rotate(-50)" fill="#fff" stroke="#6B6B6B" stroke-width="1.2" stroke-dasharray="3 2"/><text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="9" font-weight="700" fill="#C62828">폐</text></svg>폐업 (계산에서 뺌)</span>
+      <span><svg width="22" height="20" viewBox="-11 -10 22 20" aria-hidden="true"><circle r="8" fill="#fff" stroke="#6B6B6B" stroke-width="1.2" stroke-dasharray="3 2"/><text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="9" font-weight="700" fill="#6B6B6B">휴</text></svg>휴업 (계산에서 뺌)</span>
+      <span><i class="lg-new">NEW</i>심평원 자료 뒤 새로 연 곳</span></div>
   </div></details>
 </main>
 
@@ -955,6 +960,8 @@ function select(no){
 // 캡슐 한쪽 색은 약국이 딸린 시설 마커의 색을 따른다. h: 병원권 병원 ZONE 안, m: 중소병원 ZONE 안, l: 로컬(나머지). PILL_D는 윤곽선 색이다
 const PILL_C = { h: '#24479A', m: '#A8432A', l: '#17753F' }, PILL_D = { h: '#142750', m: '#5C251A', l: '#0B3D1F' };
 const PILL_Y = '#F6B80A', PILL_ROT = -50, PILL_S = 1.45;   // PILL_S: 캡슐 크기 배율(모양, 간격, 클릭 범위가 함께 커진다)
+// 폐업·휴업 표지는 글자('폐'·'휴')가 들어가도록 평소보다 크게 그린다: 캡슐 길이 22→30, 의원 점 지름 12→19의 비율. 신규는 주황 NEW 딱지
+const SHUT_K = 30 / 22, SHUT_C = 19 / 12, SHUT_RED = '#C62828', SHUT_GRAY = '#6B6B6B', NEW_C = '#E8590C';
 // 확대 17보다 더 확대하면 지도 건물이 커지는 만큼 캡슐도 단계마다 1.2배씩 키운다(최대 2.1배). 그 아래는 그대로다
 const pillZoom = z => z > 17 ? Math.min(1.2 ** (z - 17), 2.1) : 1;
 // 약국이 어느 종류에 속하는지(pk)를 정한다. 병원권 병원 반경 안이면 h(applyZones), 아니면 의사 MID_MIN명 이상인 중소병원 반경 안이면 m, 그 밖에는 l이다.
@@ -1672,11 +1679,12 @@ function addDots(){
         }
         else { path.moveTo(px + rad, py); path.arc(px, py, rad, 0, 7); }
         this.pts.push({ px, py, rad, kind, id: x.id });
+        if (x.lic && zoom >= 15) news.push([px + rad, py - rad]);
         if (M && M[kind][x.id]) { memo.moveTo(px + rad + 3, py - rad); memo.arc(px + rad, py - rad, 3, 0, 7); }
       };
       // 확대(15 이상)하면 로컬 약국도 약사 수만큼 캡슐로 그리고, 그보다 멀리서는 점으로 그린다.
       // 창고형약국은 캡슐 대신 약사 수만큼 💩를 그리고, 멀리서는 💩 하나로 그린다
-      const pills = [], poops = [];
+      const pills = [], poops = [], news = [];
       if (document.getElementById('optPh').checked) LOC.p.forEach(p => {
         if (!phOn(p)) return;
         const wh = isWh('l:' + p.id);
@@ -1687,11 +1695,13 @@ function addDots(){
         if (wh) {
           const L = poopLayout(zoom < 15 ? 1 : p.ps), half = L.hw * zs;
           poops.push([px, py, L, zs]); this.pts.push({ px, py, rad: half, kind: 'l', id: p.id });
+          if (p.lic && zoom >= 15) news.push([px + half, py - L.hh * zs]);
           if (M && M.l[p.id]) { memo.moveTo(px + half + 3, py - L.hh * zs); memo.arc(px + half, py - L.hh * zs, 3, 0, 7); }
           return;
         }
         const L = pillLayout((p.ps || 0) + (p.hs || 0)), half = L.hw * zs;
         pills.push([px, py, L, p.tilt, p.pk || 'l', zs, p.hs ? p.ps || 0 : 8]); this.pts.push({ px, py, rad: half, kind: 'l', id: p.id, pl: { L, t: p.tilt, zs } });
+        if (p.lic && zoom >= 15) news.push([px + half, py - L.hh * zs]);
         if (M && M.l[p.id]) { memo.moveTo(px + half + 3, py - L.hh * zs); memo.arc(px + half, py - L.hh * zs, 3, 0, 7); }
       });
       if (state.groups.loc) LOC.c.forEach(c => put(c, 'c', r, cl));
@@ -1716,6 +1726,41 @@ function addDots(){
         g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowOffsetY = 1; g.shadowBlur = 1;
         const ink = poopInk();
         poops.forEach(([x, y, L, zs]) => { g.font = `${POOP_PX * zs}px ${POOP_FONT}`; L.pts.forEach(([dx, dy]) => g.fillText('💩', x + (dx - ink.ox) * zs, y + (dy - ink.oy) * zs)); });
+        g.restore();
+      }
+      // 폐업·휴업(LOC.shut): 점선 윤곽 안에 빨간 '폐'·회색 '휴'. 약국은 캡슐 모양, 의원·중소병원은 동그라미.
+      // 글자가 읽히지 않는 확대 15 미만에서는 점선 윤곽(동그라미)만 그린다. 영업 중인 점 위에 그려 겹쳐도 보이게 한다
+      const shutOn = { l: document.getElementById('optPh').checked, c: state.groups.loc, m: state.groups.mid };
+      const fam = getComputedStyle(document.body).fontFamily;
+      LOC.shut.forEach(({ k, x }) => {
+        if (!shutOn[k]) return;
+        const px = this.px(x.m), py = this.py(x.m);
+        if (px < -30 || py < -30 || px > W + 30 || py > Hh + 30) return;
+        const big = zoom >= 15, closed = x.st !== '휴업';
+        g.save(); g.translate(px, py); g.setLineDash([3, 2]); g.lineWidth = 1.4; g.strokeStyle = SHUT_GRAY; g.fillStyle = 'rgba(255,255,255,.9)';
+        let rad, font;
+        if (k === 'l' && big) {   // 평소 캡슐(길이 15·두께 6.4에 PILL_S·pillZoom 배)의 SHUT_K배, 두께는 글자가 들어가게 1.4배 더
+          const s = PILL_S * pillZoom(zoom) * SHUT_K, len = 15 * s, th = 6.4 * s * 1.4;
+          g.save(); g.rotate(PILL_ROT * Math.PI / 180); g.beginPath(); g.roundRect(-len / 2, -th / 2, len, th, th / 2); g.fill(); g.stroke(); g.restore();
+          rad = len / 2; font = th * .62;
+        } else {
+          rad = (k === 'l' ? r * .85 : k === 'm' ? r * 1.25 : r) * SHUT_C;
+          g.beginPath(); g.arc(0, 0, rad, 0, 7); g.fill(); g.stroke();
+          font = rad * 1.15;
+        }
+        if (big) {
+          g.setLineDash([]); g.fillStyle = closed ? SHUT_RED : SHUT_GRAY; g.font = `700 ${Math.round(font)}px ${fam}`;
+          g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(closed ? '폐' : '휴', 0, 1);
+        }
+        g.restore();
+        this.pts.push({ px, py, rad, kind: k, id: x.id });
+      });
+      if (news.length) {   // 신규(lic: 1): 표지 오른쪽 위에 주황 NEW 딱지
+        g.save(); g.font = `700 9px ${fam}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+        news.forEach(([x, y]) => {
+          g.fillStyle = NEW_C; g.beginPath(); g.roundRect(x - 3, y - 12, 25, 12, 3); g.fill();
+          g.fillStyle = '#fff'; g.fillText('NEW', x + 9.5, y - 5.5);
+        });
         g.restore();
       }
       if (tags.length) {   // 이름표는 캡슐에 가리지 않도록 맨 위에 흰 테두리 글자로 그린다
