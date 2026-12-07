@@ -37,14 +37,16 @@ def records_of(x, idx):
     return near + [r for r in town if r['SALS_STTS_NM'] == OPEN] if near else town
 
 
-def status(recs):
-    """None(영업 중이거나 못 찾음), '휴업', 'YYYY-MM-DD'(폐업일). 폐업·취소·제외는 모두 폐업으로 본다."""
+def status(recs, opened=''):
+    """None(영업 중이거나 못 찾음), '휴업', 'YYYY-MM-DD'(폐업일). 폐업·취소·제외는 모두 폐업으로 본다.
+    폐업일이 지도 업소의 개설일(opened) 이전이거나 같으면 앞 업소의 기록이므로 None."""
     if not recs or any(r['SALS_STTS_NM'] == OPEN for r in recs):
         return None
     last = max(recs, key=when)
     if last['SALS_STTS_NM'] == '휴업':
         return '휴업'
-    return last.get('CLSBIZ_YMD') or (last.get('DAT_UPDT_PNT') or '')[:10]
+    end = last.get('CLSBIZ_YMD') or (last.get('DAT_UPDT_PNT') or '')[:10]
+    return None if opened and end <= opened else end
 
 
 def best(recs):

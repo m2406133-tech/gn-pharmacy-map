@@ -215,7 +215,7 @@ def main(folder, basis, license_file=None, hours_file=None):
             """x의 인허가 기록을 찾아 상태를 돌려주고, 영업 중이면 좌표 대조 쌍을 모은다."""
             recs = licdata.records_of(x, idx[kind])
             used.update(r['MNG_NO'] for r in recs)
-            st, r = licdata.status(recs), licdata.best(recs)
+            st, r = licdata.status(recs, x.get('o') or ''), licdata.best(recs)
             if st is None and r and num(r.get('CRD_INFO_X')) is not None and (num(r['CRD_INFO_X']), num(r['CRD_INFO_Y'])) not in seen:
                 seen.add((num(r['CRD_INFO_X']), num(r['CRD_INFO_Y'])))   # 같은 건물 의원들의 같은 좌표가 12곳을 채우면 맞춤식이 풀리지 않는다
                 pairs.append((num(r['CRD_INFO_X']), num(r['CRD_INFO_Y']), x['x'], x['y']))

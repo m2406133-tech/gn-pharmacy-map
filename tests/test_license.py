@@ -38,6 +38,12 @@ class Status(unittest.TestCase):
                 rec('아이맘약국', '경상남도 거제시 거제중앙로 1', '휴업', o='2022-01-01')]
         self.assertEqual(L.status(L.records_of(ROW, L.Index(recs))), '휴업')
 
+    def test_closure_before_opening_is_predecessor(self):
+        recs = [rec('하나로약국', 'a', st='폐업', c='2017-07-12')]
+        self.assertIsNone(L.status(recs, opened='2017-07-12'))
+        self.assertEqual(L.status(recs, opened='2017-07-11'), '2017-07-12')
+        self.assertEqual(L.status(recs, opened=''), '2017-07-12')
+
     def test_not_found_is_open(self):
         self.assertEqual(L.records_of(ROW, L.Index([rec('다른약국', '경상남도 거제시 거제중앙로 1')])), [])
         self.assertIsNone(L.status([]))
