@@ -169,6 +169,8 @@ a{color:var(--hosp)}
 .lg-h{width:18px;height:18px;border-radius:50%;background:var(--hosp) var(--cross) center/60% no-repeat;border:2px solid #fff;box-shadow:0 0 0 1px var(--hosp)}
 .lg-p,.lg-mp,.lg-lp{width:20px;height:8.5px;border-radius:4.3px;border:.7px solid rgba(30,25,25,.6);background:linear-gradient(90deg,var(--c) 50%,#F6B80A 50%);transform:rotate(-50deg);margin:0 1px}
 .lg-p{--c:#24479A}.lg-mp{--c:#A8432A}.lg-lp{--c:#17753F}
+.lg-new{font-style:normal;font-size:9px;font-weight:700;color:#fff;background:#E8590C;border-radius:3px;padding:1px 3px;line-height:1.2}
+.st-line{color:#C62828;font-weight:600}
 .lg-r{width:14px;height:14px;border-radius:50%;border:1.5px dashed var(--hosp)}
 .lg-b{width:18px;height:12px;border-radius:3px;border:1.5px dashed var(--loc);background:rgba(23,117,63,.1)}
 .lg-n{font-style:normal;font-size:10.5px;font-weight:700;line-height:1;color:#fff;background:var(--ink);padding:2px 4px;border-radius:3px}
@@ -281,38 +283,39 @@ a{color:var(--hosp)}
 
 /* 매물 찾기: 편집 비밀번호를 넣은 브라우저에서만 여는 입력판. 좁은 화면에서는 아래쪽 절반을 덮는다 */
 /* 넓은 화면에서는 지도 왼쪽 위(확대·축소 단추는 오른쪽 위)에 띄우고, 제목줄을 끌어 옮길 수 있다(initAd). 옮긴 위치는 저장하지 않는다 */
-.ad-dlg{position:fixed;inset:12px auto auto calc(var(--panel-w) + 12px);margin:0;width:min(420px,calc(100vw - var(--panel-w) - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);box-shadow:0 6px 24px rgba(0,0,0,.18);z-index:50}
+.ad-dlg{position:fixed;inset:12px auto auto calc(var(--panel-w) + 12px);margin:0;width:min(460px,calc(100vw - var(--panel-w) - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);box-shadow:0 6px 24px rgba(0,0,0,.18);z-index:50;font-size:15px}
+.ad-dlg input,.ad-dlg select,.ad-dlg textarea{font:inherit;font-size:14.5px}
 .ad-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;cursor:move;touch-action:none;user-select:none}
 .ad-head button{border:0;background:none;font-size:18px;padding:2px 6px}
-.ad-head .ad-fold{margin-right:6px;padding:3px 10px;border:1px solid var(--line);border-radius:6px;background:#fff;font-size:13px;font-weight:600}
+.ad-head .ad-fold{margin-right:6px;padding:3px 10px;border:1px solid var(--line);border-radius:6px;background:#fff;font-size:14.5px;font-weight:600}
 /* 접으면 제목줄만 남긴다. 입력과 결과는 그대로 둔다 */
 .ad-dlg.folded form>:not(.ad-head),.ad-dlg.folded #adMsg,.ad-dlg.folded #adList{display:none}
 .ad-dlg.folded .ad-head{margin-bottom:0}
 /* 칸은 넣을 값 길이만큼만 넓히고 한 줄에 여러 개를 흘려 놓는다(숫자는 4~5자리, 선택은 가장 긴 선택지 폭) */
 .ad-grid{display:flex;flex-wrap:wrap;gap:8px 12px}
-.ad-grid label{display:flex;flex-direction:column;gap:2px;font-size:12.5px}
+.ad-grid label{display:flex;flex-direction:column;gap:2px;font-size:14px}
 .ad-grid select{width:auto}
 .ad-grid input[type=number]{width:6.5em}
 .ad-grid input[name=emd]{width:7em}
 .ad-grid label.ad-check{flex-direction:row;align-items:center;align-self:flex-end;gap:4px}
-.ad-depts{display:flex;flex-wrap:wrap;gap:4px 10px;margin:10px 0;padding:6px 10px;border:1px solid var(--line);border-radius:6px;font-size:12.5px}
+.ad-depts{display:flex;flex-wrap:wrap;gap:4px 10px;margin:10px 0;padding:6px 10px;border:1px solid var(--line);border-radius:6px;font-size:14px}
 .ad-depts label{display:flex;align-items:center;gap:4px}
 .ad-go{width:100%;padding:8px;border-radius:6px}
-.ad-run{display:flex;gap:6px}.ad-run .ad-go{flex:1}.ad-run button+button{white-space:nowrap;font-size:12.5px}
+.ad-run{display:flex;gap:6px}.ad-run .ad-go{flex:1}.ad-run button+button{white-space:nowrap;font-size:14px}
 .ad-list{list-style:none;margin:10px 0 0;padding:0}
-.ad-raw{display:flex;flex-direction:column;gap:2px;font-size:12.5px;margin-bottom:6px}
-.ad-raw textarea{width:100%;box-sizing:border-box;font:inherit;font-size:13px;resize:vertical}
+.ad-raw{display:flex;flex-direction:column;gap:2px;font-size:14px;margin-bottom:6px}
+.ad-raw textarea{width:100%;box-sizing:border-box;font:inherit;font-size:14.5px;resize:vertical}
 .ad-key{display:flex;gap:6px;margin-bottom:6px}.ad-key[hidden]{display:none}.ad-key input{flex:1;min-width:0}
-.ad-sub{margin:12px 0 6px;font-size:12.5px;color:#555}
+.ad-sub{margin:12px 0 6px;font-size:14px;color:#555}
 .ad-ai:empty{display:none}
-.ad-ai{margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:#f7f9fc;font-size:13px}
+.ad-ai{margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:#f7f9fc;font-size:14.5px}
 .ad-ai p{margin:0 0 4px}
 .ad-ai ol{margin:0;padding:0;list-style:none}
 .ad-ai button{display:block;width:100%;padding:6px 2px;border:0;border-top:1px solid var(--line);background:none;text-align:left}
 .ad-list button{display:block;width:100%;padding:8px 4px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
 .ad-score{float:right;font-weight:600}
-.ad-marks{display:block;font-size:12.5px}
-.ad-list small{display:block;color:#555}
+.ad-marks{display:block;font-size:14px}
+.ad-list small{display:block;color:#555;font-size:14px}
 @media (max-width: 860px){ .ad-dlg{inset:auto 0 0 0 !important;width:100vw;height:48dvh;max-height:48dvh;border-radius:10px 10px 0 0} .ad-dlg.folded{height:auto} .ad-head{cursor:auto} }
 @media (max-width: 860px){
   body{grid-template-columns:minmax(0,1fr);grid-template-rows:52dvh 1fr;overflow:hidden}
@@ -451,7 +454,11 @@ a{color:var(--hosp)}
       <span><i class="lg-c"></i>의원</span>
       <span><i class="lg-b"></i>메디컬 빌딩 (의원 <span data-medmin>3</span>곳 이상, 확대하면 보임)</span>
       <span><i class="lg-lp"></i>약국 (병원 반경 밖, 작은 병원 포함)</span>
-      <span id="lgWh" hidden><i class="lg-w">💩</i>창고형약국 (💩 1개 = 약사 1명)</span></div>
+      <span id="lgWh" hidden><i class="lg-w">💩</i>창고형약국 (💩 1개 = 약사 1명)</span>
+      <b>인허가 자료</b>
+      <span><svg width="22" height="20" viewBox="-11 -10 22 20" aria-hidden="true"><rect x="-10" y="-6" width="20" height="12" rx="6" transform="rotate(-50)" fill="#fff" stroke="#6B6B6B" stroke-width="1.2" stroke-dasharray="3 2"/><text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="9" font-weight="700" fill="#C62828">폐</text></svg>폐업 (계산에서 뺌)</span>
+      <span><svg width="22" height="20" viewBox="-11 -10 22 20" aria-hidden="true"><circle r="8" fill="#fff" stroke="#6B6B6B" stroke-width="1.2" stroke-dasharray="3 2"/><text x="0" y="1" text-anchor="middle" dominant-baseline="middle" font-size="9" font-weight="700" fill="#6B6B6B">휴</text></svg>휴업 (계산에서 뺌)</span>
+      <span><i class="lg-new">NEW</i>심평원 자료 뒤 새로 연 곳</span></div>
   </div></details>
 </main>
 
@@ -578,7 +585,7 @@ function hoursText(key){
 
 /* 중소병원(m)과 로컬 의원(c)·약국(p)은 local.json(tools/build_local.py로 만든다)에 있다. 수천 곳이라 HTML 마커 대신
    캔버스 한 장에 점으로 그리고, 고른 병원·의원과 그 주변 로컬 약국만 HTML 마커로 띄운다 */
-const LOC = { basis:'', err:false, m:[], c:[], p:[], B:[], M:{}, C:{}, P:{} };
+const LOC = { basis:'', err:false, m:[], c:[], p:[], B:[], M:{}, C:{}, P:{}, shut:[] };
 const place = (kind, id) => (kind === 'm' ? LOC.M : LOC.C)[id];
 const placeR = (kind, x) => kind === 'm' ? x.zr : ZONE;   // 중소병원은 병원 반경(zoneR), 로컬 의원은 ZONE
 const gap = (a, b) => { const k = Math.PI / 180;
@@ -719,7 +726,7 @@ function renderPhRows(){
   el.innerHTML = xs.slice(0, n).map(({ p, key }) => { const ls = linksOf(key), z = ls[0];
     return `
     <button type="button" class="h-row" data-rx="${key}">
-      <span class="spec rx"><b>${p.ps}</b><small>약사</small></span>
+      <span class="spec rx"><b>${p.lic && !p.ps ? '?' : p.ps}</b><small>약사</small></span>
       <span><span class="h-name">${esc(p.n)}${whTag(key)}${p.pk === 'h' ? '<span class="ph-grp">병원권</span>' : ''}</span>
         <span class="h-meta">${esc(area(p))}</span>
         <span class="h-sub">${z ? `${esc(linkName(z))}에서 ${z.d}m${ls.length > 1 ? ` 외 ${ls.length - 1}곳` : ''}` : '반경 안 병원·의원 없음'}</span>${byTime ? `
@@ -729,13 +736,15 @@ function renderPhRows(){
 // 약국 상세. 연계된 병원·의원을 누르면 그 상세로 넘어간다
 function renderPh(key){
   const p = phByKey(key), hosp = key[0] === 'p', ls = linksOf(key);
-  const staff = [`약사 ${p.ps}명`, p.hs ? `한약사 ${p.hs}명` : ''].filter(Boolean).join(', '), hrs = hoursText(key);
+  const staff = [psText(p), p.hs ? `한약사 ${p.hs}명` : ''].filter(Boolean).join(', '), hrs = hoursText(key);
   const d = document.getElementById('detail');
   d.innerHTML = `
     <button type="button" class="back" id="back">목록으로</button>
     <h2>${esc(p.n)}${whTag(key)}</h2>
     <p class="addr"><span class="tier rx">${p.pk === 'h' ? '병원권 약국' : '로컬 약국'}</span>${esc(p.a)}</p>
     <p class="addr">${p.t ? esc(p.t) : '전화번호 없음'}<span style="margin-left:10px">${staff}</span><span style="margin-left:10px">개설 ${esc(p.o)}</span></p>
+    ${p.st ? `<p class="addr st-line">${esc(stText(p))}</p>` : ''}
+    ${p.lic ? `<p class="addr">심평원 자료에 아직 없어 인허가 자료로 넣은 약국(${esc(p.o)} 개설)</p>` : ''}
     ${hrs ? `<p class="addr">영업시간 ${esc(hrs)}</p>` : ''}
     <div class="links">
       <a class="btn naver" href="${nmapUrl(hosp ? p.q : locQ(p))}" target="_blank" rel="noopener">네이버지도에서 약국 보기</a>
@@ -833,6 +842,8 @@ function renderPlace(kind, id){
     <h2>${esc(c.n)}</h2>
     <p class="addr"><span class="tier ${mid ? 'mid' : 'loc'}">${mid ? esc(c.typ) : '의원'}</span>${esc(c.a)}</p>
     <p class="addr">${c.t ? esc(c.t) : '전화번호 없음'}${c.o ? `<span style="margin-left:10px">개설 ${esc(c.o)}</span>` : ''}</p>
+    ${c.st ? `<p class="addr st-line">${esc(stText(c))}</p>` : ''}
+    ${c.lic ? `<p class="addr">심평원 자료에 아직 없어 인허가 자료로 넣은 의원(${esc(c.o)} 개설). 의사 수와 진료과목은 다음 심평원 자료에서 채워집니다.</p>` : ''}
     <dl class="facts n3 ${mid ? 'mid' : 'loc'}">
       <div class="hl"><dt>총 의사</dt><dd>${c.d}</dd></div>
       <div><dt>의과전문의</dt><dd>${c.sp}</dd></div>
@@ -880,7 +891,7 @@ function scanSets(){
     houses: HOUSE.h,
     docs: H.map(h => ({ x: h.x, y: h.y, d: h.tot, n: h.s, key: 'h:' + h.no }))
       .concat(LOC.m.map(m => ({ x: m.x, y: m.y, d: m.d, n: m.n, key: 'm:' + m.id })), LOC.c.map(c => ({ x: c.x, y: c.y, d: c.d, n: c.n, key: 'c:' + c.id }))),
-    pharms: P.map(p => ({ x: p.x, y: p.y, ps: p.ps, n: p.n, key: 'p:' + p.id })).concat(LOC.p.map(p => ({ x: p.x, y: p.y, ps: p.ps, n: p.n, key: 'l:' + p.id }))),
+    pharms: P.map(p => ({ x: p.x, y: p.y, ps: p.ps, n: p.n, key: 'p:' + p.id })).concat(LOC.p.map(p => ({ x: p.x, y: p.y, ps: p.ps, lic: p.lic, n: p.n, key: 'l:' + p.id }))),
   };
 }
 function renderScan(){
@@ -906,7 +917,7 @@ function renderScan(){
     <div class="sec-h"><h3>병원·의원 ${r.docs.length}곳 · 의사 ${r.d}명</h3><span>병원권 병원, 중소병원, 로컬 의원을 모두 셉니다(치과 제외).</span></div>
     <ol class="scan-list">${r.docs.map(z => row(z, z.x.n, `의사 ${z.x.d}명`)).join('') || '<li>반경 안 병원·의원 없음</li>'}</ol>
     <div class="sec-h"><h3>약국 ${r.pharms.length}곳 · 약사 ${r.ps}명</h3></div>
-    <ol class="scan-list">${r.pharms.map(z => row(z, z.x.n, `약사 ${z.x.ps}명`)).join('') || '<li>반경 안 약국 없음</li>'}</ol>
+    <ol class="scan-list">${r.pharms.map(z => row(z, z.x.n, psText(z.x))).join('') || '<li>반경 안 약국 없음</li>'}</ol>
     <p class="note">거리는 지도에 표시된 위치 기준 직선거리입니다. 의사·약사 수는 심평원 신고 인원입니다.</p>`;
   document.getElementById('list').hidden = true;
   d.hidden = false;
@@ -955,6 +966,8 @@ function select(no){
 // 캡슐 한쪽 색은 약국이 딸린 시설 마커의 색을 따른다. h: 병원권 병원 ZONE 안, m: 중소병원 ZONE 안, l: 로컬(나머지). PILL_D는 윤곽선 색이다
 const PILL_C = { h: '#24479A', m: '#A8432A', l: '#17753F' }, PILL_D = { h: '#142750', m: '#5C251A', l: '#0B3D1F' };
 const PILL_Y = '#F6B80A', PILL_ROT = -50, PILL_S = 1.45;   // PILL_S: 캡슐 크기 배율(모양, 간격, 클릭 범위가 함께 커진다)
+// 폐업·휴업 표지는 글자('폐'·'휴')가 들어가도록 평소보다 크게 그린다: 캡슐 길이 22→30, 의원 점 지름 12→19의 비율. 신규는 주황 NEW 딱지
+const SHUT_K = 30 / 22, SHUT_C = 19 / 12, SHUT_RED = '#C62828', SHUT_GRAY = '#6B6B6B', NEW_C = '#E8590C';
 // 확대 17보다 더 확대하면 지도 건물이 커지는 만큼 캡슐도 단계마다 1.2배씩 키운다(최대 2.1배). 그 아래는 그대로다
 const pillZoom = z => z > 17 ? Math.min(1.2 ** (z - 17), 2.1) : 1;
 // 약국이 어느 종류에 속하는지(pk)를 정한다. 병원권 병원 반경 안이면 h(applyZones), 아니면 의사 MID_MIN명 이상인 중소병원 반경 안이면 m, 그 밖에는 l이다.
@@ -1019,7 +1032,11 @@ const poopHtml = ps => { const L = poopLayout(ps), k = poopInk();
   return `<span class="wp" style="width:${L.hw * 2}px;height:${L.hh * 2}px" aria-hidden="true">${L.pts.map(([x, y]) => `<i style="left:${L.hw + x - k.ox}px;top:${L.hh + y - k.oy}px">💩</i>`).join('')}</span>`; };
 // 약국 마커 그림: 창고형약국이면 💩, 아니면 캡슐. key는 'p:약국 id' 또는 'l:로컬 약국 id'다
 const pharmIcon = (key, p) => isWh(key) ? poopHtml(p.ps) : pillSvg(p.ps, p.tilt, p.pk, p.hs);
-const phTitle = (key, p) => `${p.n} (약사 ${p.ps}명${p.hs ? `, 한약사 ${p.hs}명` : ''}${isWh(key) ? ', 창고형약국' : ''})`;
+// 인허가 자료로 넣은 신규 약국은 약사 수를 아직 몰라서 0 대신 '미확인'으로 쓴다(다음 심평원 자료에서 채워진다)
+const psText = p => p.lic && !p.ps ? '약사 수 미확인' : `약사 ${p.ps}명`;
+const phTitle = (key, p) => `${p.n} (${psText(p)}${p.hs ? `, 한약사 ${p.hs}명` : ''}${isWh(key) ? ', 창고형약국' : ''})`;
+// 인허가 자료로 확인한 폐업·휴업 문구. 영업 중이면 빈 글이다
+const stText = x => !x.st ? '' : `${x.st === '휴업' ? '휴업 중' : x.st + ' 폐업'} (인허가 자료 ${LOC.lb} 기준)`;
 // 가까이 붙은 약국은 기울기를 서로 반대로 해 구분한다. tilt는 -1(기본)과 1(좌우를 뒤집은 기울기)이다.
 // 40m 안에 이미 정한 약국이 있으면 그 이웃들과 반대쪽을 고르고, 없으면 기본이다. fixed는 이미 정해 둔 약국들이다
 const TILT_M = 40;
@@ -1161,7 +1178,7 @@ function focusLoc(id, pan){
   const p = LOC.P[id], pos = new naver.maps.LatLng(p.y, p.x);
   if (pan) state.map.panTo(pos);
   const staff = [p.ps ? `약사 ${p.ps}명` : '', p.hs ? `한약사 ${p.hs}명` : ''].filter(Boolean).join(', ');
-  state.iw.setContent(`<div class="iw"><strong>${esc(p.n)}${whTag('l:' + id)}</strong>${staff ? staff + '<br>' : ''}${p.t ? esc(p.t) + '<br>' : ''}${p.lic ? `심평원 자료에 아직 없어 인허가 자료로 넣은 약국(${esc(p.o)} 개설)<br>` : ''}로컬 약국, 100m 안 의원 <span class="d">${p.c100}곳</span>
+  state.iw.setContent(`<div class="iw"><strong>${esc(p.n)}${whTag('l:' + id)}</strong>${p.st ? `<span class="st-line">${esc(stText(p))}</span><br>` : ''}${staff ? staff + '<br>' : ''}${p.t ? esc(p.t) + '<br>' : ''}${p.lic ? `심평원 자료에 아직 없어 인허가 자료로 넣은 약국(${esc(p.o)} 개설)<br>` : ''}로컬 약국, 100m 안 의원 <span class="d">${p.c100}곳</span>
     <div style="margin-top:6px"><a href="${nmapUrl(locQ(p))}" target="_blank" rel="noopener">네이버지도</a><a href="${nmapUrl(locQa(p))}" target="_blank" rel="noopener">주소로 보기</a>${panoLink(p)}</div>${state.memo && state.memo.l[id] ? `<div class="iw-memo">${esc(state.memo.l[id])}</div>` : ''}</div>`);
   state.iw.open(state.map, pos);
 }
@@ -1601,14 +1618,25 @@ Promise.all([VER_READY.then(ver => getData('local', ver)).then(r => r.ok ? r.jso
   const byId = xs => Object.fromEntries(xs.map(x => [x.id, x]));
   [['m', 'm'], ['c', 'c'], ['p', 'l']].forEach(([k, pre]) => L[k].forEach(x => { const v = poi[pre + ':' + x.id]; if (v) { x.x = v[0]; x.y = v[1]; } }));
   L.m.concat(L.c, L.p).forEach(x => { x.m = merc(x.x, x.y); });
+  /* 인허가 자료로 폐업·휴업이 확인된 곳(행의 st, 병원권 약국은 hst)은 지도에만 점선 표지로 남기고 계산에서 뺀다.
+     개수·100m·반경 분석·메디컬 빌딩·매물 찾기·AI로 특정은 모두 LOC.m·c·p와 P를 쓰므로, 그 배열에서 빼고 LOC.shut에 따로 둔다.
+     병원권 약국은 P와 HTML 마커에서 빼고 로컬 약국 색인(LOC.P)에 넣어, 캔버스 표지·정보창·상세를 로컬 약국과 같이 쓴다 */
+  const hst = L.hst || {};
+  P.filter(p => hst[p.id]).forEach(p => {
+    P.splice(P.indexOf(p), 1);
+    const o = state.pm[p.id]; if (o) { o.m.setMap(null); delete state.pm[p.id]; }
+    L.p.push(Object.assign(p, { st: hst[p.id], m: merc(p.x, p.y), r: HN[p.h[0][0]].r, c100: L.c.filter(c => !c.st && gap(p, c) <= 100).length }));
+  });
   assignTilt(L.p, P);   // 병원권 약국과 가까운 로컬 약국도 그 약국과 반대로 기울인다
   L.m.forEach(m => { m.zr = zoneR(m.d); });   // 중소병원은 의사가 적어 ZONE과 거의 같다
-  Object.assign(LOC, L, { M: byId(L.m), C: byId(L.c), P: byId(L.p) });
+  Object.assign(LOC, L, { M: byId(L.m), C: byId(L.c), P: byId(L.p),
+    shut: [['m', 'm'], ['c', 'c'], ['p', 'l']].flatMap(([g, k]) => L[g].filter(x => x.st).map(x => ({ k, x }))) });
+  ['m', 'c', 'p'].forEach(g => { LOC[g] = L[g].filter(x => !x.st); });
   applyZones();   // 로컬 의원 자료가 와야 병원권과 의원권에 함께 든 약국을 가를 수 있다
-  assignKind(L.p, L.m);
-  assignKind(P.filter(p => p.pk !== 'h'), L.m);   // 병원권 병원에서 멀거나 의원에 딸린 약국도 중소병원 반경 안이면 중소병원 약국이다
+  assignKind(LOC.p, LOC.m);
+  assignKind(P.filter(p => p.pk !== 'h'), LOC.m);   // 병원권 병원에서 멀거나 의원에 딸린 약국도 중소병원 반경 안이면 중소병원 약국이다
   P.forEach(paintPm);
-  LOC.B = Bldg.medicalBuildings(L.c, bn, MED_MIN);
+  LOC.B = Bldg.medicalBuildings(LOC.c, bn, MED_MIN);
   renderSummary(); renderRows(); addDots(); markWarehouses();
 }).catch(() => { LOC.err = true; renderSummary(); renderRows(); });
 
@@ -1661,11 +1689,12 @@ function addDots(){
         }
         else { path.moveTo(px + rad, py); path.arc(px, py, rad, 0, 7); }
         this.pts.push({ px, py, rad, kind, id: x.id });
+        if (x.lic && zoom >= 15) news.push([px + rad, py - rad]);
         if (M && M[kind][x.id]) { memo.moveTo(px + rad + 3, py - rad); memo.arc(px + rad, py - rad, 3, 0, 7); }
       };
       // 확대(15 이상)하면 로컬 약국도 약사 수만큼 캡슐로 그리고, 그보다 멀리서는 점으로 그린다.
       // 창고형약국은 캡슐 대신 약사 수만큼 💩를 그리고, 멀리서는 💩 하나로 그린다
-      const pills = [], poops = [];
+      const pills = [], poops = [], news = [];
       if (document.getElementById('optPh').checked) LOC.p.forEach(p => {
         if (!phOn(p)) return;
         const wh = isWh('l:' + p.id);
@@ -1676,11 +1705,13 @@ function addDots(){
         if (wh) {
           const L = poopLayout(zoom < 15 ? 1 : p.ps), half = L.hw * zs;
           poops.push([px, py, L, zs]); this.pts.push({ px, py, rad: half, kind: 'l', id: p.id });
+          if (p.lic && zoom >= 15) news.push([px + half, py - L.hh * zs]);
           if (M && M.l[p.id]) { memo.moveTo(px + half + 3, py - L.hh * zs); memo.arc(px + half, py - L.hh * zs, 3, 0, 7); }
           return;
         }
         const L = pillLayout((p.ps || 0) + (p.hs || 0)), half = L.hw * zs;
         pills.push([px, py, L, p.tilt, p.pk || 'l', zs, p.hs ? p.ps || 0 : 8]); this.pts.push({ px, py, rad: half, kind: 'l', id: p.id, pl: { L, t: p.tilt, zs } });
+        if (p.lic && zoom >= 15) news.push([px + half, py - L.hh * zs]);
         if (M && M.l[p.id]) { memo.moveTo(px + half + 3, py - L.hh * zs); memo.arc(px + half, py - L.hh * zs, 3, 0, 7); }
       });
       if (state.groups.loc) LOC.c.forEach(c => put(c, 'c', r, cl));
@@ -1705,6 +1736,41 @@ function addDots(){
         g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowOffsetY = 1; g.shadowBlur = 1;
         const ink = poopInk();
         poops.forEach(([x, y, L, zs]) => { g.font = `${POOP_PX * zs}px ${POOP_FONT}`; L.pts.forEach(([dx, dy]) => g.fillText('💩', x + (dx - ink.ox) * zs, y + (dy - ink.oy) * zs)); });
+        g.restore();
+      }
+      // 폐업·휴업(LOC.shut): 점선 윤곽 안에 빨간 '폐'·회색 '휴'. 약국은 캡슐 모양, 의원·중소병원은 동그라미.
+      // 글자가 읽히지 않는 확대 15 미만에서는 점선 윤곽(동그라미)만 그린다. 영업 중인 점 위에 그려 겹쳐도 보이게 한다
+      const shutOn = { l: document.getElementById('optPh').checked, c: state.groups.loc, m: state.groups.mid };
+      const fam = getComputedStyle(document.body).fontFamily;
+      LOC.shut.forEach(({ k, x }) => {
+        if (!shutOn[k] || (k === 'l' && !phOn(x))) return;
+        const px = this.px(x.m), py = this.py(x.m);
+        if (px < -30 || py < -30 || px > W + 30 || py > Hh + 30) return;
+        const big = zoom >= 15, closed = x.st !== '휴업';
+        g.save(); g.translate(px, py); g.setLineDash([3, 2]); g.lineWidth = 1.4; g.strokeStyle = SHUT_GRAY; g.fillStyle = 'rgba(255,255,255,.9)';
+        let rad, font;
+        if (k === 'l' && big) {   // 평소 캡슐(길이 15·두께 6.4에 PILL_S·pillZoom 배)의 SHUT_K배, 두께는 글자가 들어가게 1.4배 더
+          const s = PILL_S * pillZoom(zoom) * SHUT_K, len = 15 * s, th = 6.4 * s * 1.4;
+          g.save(); g.rotate(PILL_ROT * Math.PI / 180); g.beginPath(); g.roundRect(-len / 2, -th / 2, len, th, th / 2); g.fill(); g.stroke(); g.restore();
+          rad = len / 2; font = th * .62;
+        } else {
+          rad = (k === 'l' ? r * .85 : k === 'm' ? r * 1.25 : r) * SHUT_C;
+          g.beginPath(); g.arc(0, 0, rad, 0, 7); g.fill(); g.stroke();
+          font = rad * 1.15;
+        }
+        if (big) {
+          g.setLineDash([]); g.fillStyle = closed ? SHUT_RED : SHUT_GRAY; g.font = `700 ${Math.round(font)}px ${fam}`;
+          g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(closed ? '폐' : '휴', 0, 1);
+        }
+        g.restore();
+        this.pts.push({ px, py, rad, kind: k, id: x.id });
+      });
+      if (news.length) {   // 신규(lic: 1): 표지 오른쪽 위에 주황 NEW 딱지
+        g.save(); g.font = `700 9px ${fam}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+        news.forEach(([x, y]) => {
+          g.fillStyle = NEW_C; g.beginPath(); g.roundRect(x - 3, y - 12, 25, 12, 3); g.fill();
+          g.fillStyle = '#fff'; g.fillText('NEW', x + 9.5, y - 5.5);
+        });
         g.restore();
       }
       if (tags.length) {   // 이름표는 캡슐에 가리지 않도록 맨 위에 흰 테두리 글자로 그린다
@@ -1800,10 +1866,13 @@ function initMap(){
   naver.maps.Event.addListener(map, 'mousemove', e => {
     const p = state.dots && state.dots.hit(e.coord);
     mapEl.style.cursor = p ? 'pointer' : '';
-    const text = p ? (p.kind === 'l' ? phTitle('l:' + p.id, LOC.P[p.id]) : (p.kind === 'm' ? LOC.M : LOC.C)[p.id].n) : flowTip(e.coord);
+    const x = p && (p.kind === 'l' ? LOC.P : p.kind === 'm' ? LOC.M : LOC.C)[p.id];
+    const text = p ? (p.kind === 'l' ? phTitle('l:' + p.id, x) : x.n) + (x.st ? ` · ${x.st === '휴업' ? '휴업' : x.st + ' 폐업'}` : x.lic ? ` · ${x.o} 개설` : '') : flowTip(e.coord);
     if (!text) { tip.hidden = true; return; }
     tip.textContent = text;
-    const r = mapEl.getBoundingClientRect(), x0 = r.left + e.offset.x, y0 = r.top + e.offset.y;
+    // e.offset에 지도 상자 위치를 더하면 실제 마우스 위치와 어긋날 때가 있어서, 브라우저 이벤트의 마우스 좌표를 쓴다
+    const d = e.domEvent, r = mapEl.getBoundingClientRect();
+    const x0 = d ? d.clientX : r.left + e.offset.x, y0 = d ? d.clientY : r.top + e.offset.y;
     tip.hidden = false;
     // 화면 오른쪽 끝에서는 글이 잘리지 않게 커서 왼쪽에 띄운다
     const left = x0 + 12 + tip.offsetWidth > innerWidth ? x0 - 12 - tip.offsetWidth : x0 + 12;
