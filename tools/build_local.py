@@ -1,6 +1,6 @@
 """심평원 '전국 병의원 및 약국 현황' 엑셀에서 중소병원과 로컬 의원·약국을 뽑아 local.json을 만든다.
 
-    python tools/build_local.py "<엑셀 폴더>" 2026-06-30 ["<지방행정 인허가 약국 CSV 또는 ZIP>"] ["<영업시간 JSON>"]
+    python tools/build_local.py "<엑셀 폴더>" 2026-06-30 ["<인허가 JSON>"] ["<영업시간 JSON>"]
 
 - 중소병원: 7개 시의 병원·종합병원 중 index.html의 병원권 28곳(의과전문의 15명 이상)에 들지 않은 곳.
   요양·정신·한방·치과병원은 넣지 않는다.
@@ -8,17 +8,21 @@
 - 로컬 약국: 7개 시의 약국 중 병원권 186곳(이름과 좌표 50m로 대조)을 뺀 나머지.
   병원 500m 안인데 186곳에 없는 약국은 병원권 기준일 전에 문을 닫은 것으로 보고 뺀다.
 - id는 암호화요양기호의 해시 앞 8자리다. 다시 빌드해도 같은 기관은 같은 id라서 메모가 그대로 붙는다.
-- 인허가 약국 파일(행정안전부 전국약국표준데이터)을 주면 약국영업면적(㎡)을 이름과 도로명주소로 맞춰 붙인다.
-  로컬 약국은 ar, 병원권 약국은 hp({ 약국 id: 면적 })에 넣는다. 창고형약국 판정에 쓴다.
-  심평원 기준일 뒤에 문을 연 창고형약국은 인허가 자료로 로컬 약국에 더한다(lic: 1, id는 관리번호의 해시).
+- 인허가 JSON(tools/fetch_license.py로 받는다: 약국·의원·병원)을 주면 tools/licdata.py 규칙으로 기록을 찾아
+  · 약국영업면적(㎡)을 로컬 약국 ar, 병원권 약국 hp({ 약국 id: 면적 })에 넣는다. 창고형약국 판정에 쓴다.
+  · 폐업·휴업을 로컬 행의 st, 병원권 약국의 hst({ 약국 id: 상태 })에 넣는다. 상태는 '휴업' 또는 폐업일 'YYYY-MM-DD'.
+    폐업·휴업한 곳은 p100·c100에서 뺀다. 인허가 자료의 갱신일은 lb에 넣는다.
+  · 심평원 기준일 뒤에 연 7개 시 약국·의원(종별 '의원')과, 그 전에 열었어도 심평원에 없는 창고형약국을
+    로컬 약국·의원에 더한다(lic: 1, id는 관리번호의 해시). 좌표(EPSG:5174)는 대조된 쌍으로 경위도로 바꾼다.
 - 영업시간 JSON(tools/fetch_hours.py로 받는다)을 주면 이름과 도로명주소, 없으면 이름과 좌표 100m로 맞춰 붙인다.
   로컬 약국은 hr, 병원권 약국은 hh({ 약국 id: hr })에 넣는다. hr은 월~일, 공휴일 8칸을 쉼표로 이은 '0900-1730,…'이고 쉬는 날은 빈칸이다.
 - 진료과목(5.의료기관별상세정보서비스_03_진료과목정보)은 의원·중소병원의 dp에 과목코드를 ','로 이어 넣는다(00 일반의 제외).
 - 치과의원·치과병원은 지도에 그리지 않고 좌표만 dn([[경도, 위도], …])에 넣는다. 매물 찾기의 처방 과목 '치과'에 쓴다.
 표준 라이브러리만 쓴다.
 """
-import csv, hashlib, io, json, math, re, sys, zipfile
+import hashlib, json, math, re, sys, zipfile
 import dataio
+import licdata
 from datetime import date, timedelta
 from pathlib import Path
 import xml.etree.ElementTree as ET
@@ -89,7 +93,6 @@ def gap(a, b):
 
 squash = lambda s: re.sub(r'\s', '', s or '')
 addr_key = lambda a: squash(re.split(r'[,(]', a)[0])   # '경상남도 창원시 성산구 중앙대로 123'까지
-city = lambda a: ' '.join(a.split()[:2])
 
 
 def num(v):
@@ -97,29 +100,6 @@ def num(v):
         return float(v)
     except (TypeError, ValueError):
         return None
-
-
-def licenses(path):
-    """인허가 약국 파일에서 영업 중인 경남 약국을 읽는다. 좌표는 EPSG:5174(중부원점 TM) 미터 값 그대로 둔다."""
-    if str(path).endswith('.zip'):
-        z = zipfile.ZipFile(path)
-        raw = z.read(z.namelist()[0])
-    else:
-        raw = Path(path).read_bytes()
-    try:
-        text = raw.decode('utf-8-sig')
-    except UnicodeDecodeError:
-        text = raw.decode('cp949')
-    out = []
-    for r in csv.DictReader(io.StringIO(text)):
-        # 예전 LOCALDATA 파일과 지금 공공데이터포털 파일은 열 이름이 조금씩 다르다
-        addr = r.get('도로명전체주소') or r.get('도로명주소') or r.get('소재지전체주소') or r.get('지번주소') or ''
-        if not addr.startswith('경상남도') or r.get('영업상태명') != '영업/정상':
-            continue
-        out.append({'no': r['관리번호'], 'n': r['사업장명'], 'a': addr, 'o': r['인허가일자'],
-                    't': r.get('전화번호') or r.get('소재지전화') or '', 'ar': num(r.get('약국영업면적')) or 0,
-                    'X': num(r.get('좌표정보(X)') or r.get('좌표정보(x)')), 'Y': num(r.get('좌표정보(Y)') or r.get('좌표정보(y)'))})
-    return out
 
 
 def hours(path):
@@ -132,15 +112,6 @@ def hours(path):
             out.append({'n': r.get('dutyName', ''), 'a': r.get('dutyAddr', ''),
                         'x': float(r['wgs84Lon']), 'y': float(r['wgs84Lat']), 'hr': ','.join(days)})
     return out
-
-
-def license_of(p, by_key, by_name):
-    """이름과 도로명주소가 같은 곳, 없으면 같은 시에 이름이 하나뿐인 곳."""
-    lic = by_key.get((squash(p['n']), addr_key(p['a'])))
-    if lic is None:
-        same_name = by_name.get((squash(p['n']), city(p['a'])), [])
-        lic = same_name[0] if len(same_name) == 1 else None
-    return lic
 
 
 def det3(m):
@@ -233,51 +204,90 @@ def main(folder, basis, license_file=None, hours_file=None):
         p.update(ps=s.get('약사', 0), hs=s.get('한약사', 0))
         local.append(p)
 
-    hp, added = {}, []
+    hp, hst, lb, added, new_c = {}, {}, None, [], []
     if license_file:
-        lics = licenses(license_file)
-        by_key, by_name = {}, {}
-        for lic in lics:
-            by_key[(squash(lic['n']), addr_key(lic['a']))] = lic
-            by_name.setdefault((squash(lic['n']), city(lic['a'])), []).append(lic)
-        used, pairs = set(), []
+        lic = json.loads(Path(license_file).read_text(encoding='utf-8'))
+        lb = licdata.updated(lic)
+        idx = {k: licdata.Index(v) for k, v in lic.items()}
+        used, pairs, seen = set(), [], set()
+
+        def check(x, kind):
+            """x의 인허가 기록을 찾아 상태를 돌려주고, 영업 중이면 좌표 대조 쌍을 모은다."""
+            recs = licdata.records_of(x, idx[kind])
+            used.update(r['MNG_NO'] for r in recs)
+            st, r = licdata.status(recs), licdata.best(recs)
+            if st is None and r and num(r.get('CRD_INFO_X')) is not None and (num(r['CRD_INFO_X']), num(r['CRD_INFO_Y'])) not in seen:
+                seen.add((num(r['CRD_INFO_X']), num(r['CRD_INFO_Y'])))   # 같은 건물 의원들의 같은 좌표가 12곳을 채우면 맞춤식이 풀리지 않는다
+                pairs.append((num(r['CRD_INFO_X']), num(r['CRD_INFO_Y']), x['x'], x['y']))
+            return st, r
+
         for group in (hph, local):
             for p in group:
-                lic = license_of(p, by_key, by_name)
-                if lic is None:
-                    continue
-                used.add(lic['no'])
-                if lic['ar'] > 0:
-                    if group is local:
-                        p['ar'] = round(lic['ar'], 1)
-                    else:
-                        hp[p['id']] = round(lic['ar'], 1)
-                if lic['X'] is not None:
-                    pairs.append((lic['X'], lic['Y'], p['x'], p['y']))
+                st, r = check(p, 'pharmacies')
+                ar = num(r.get('PMCY_SALS_AREA')) if r else None
+                if group is local:
+                    if ar:
+                        p['ar'] = round(ar, 1)
+                    if st:
+                        p['st'] = st
+                else:
+                    if ar:
+                        hp[p['id']] = round(ar, 1)
+                    if st:
+                        hst[p['id']] = st
+        for group, kind in ((clinics, 'clinics'), (mids, 'hospitals')):
+            for c in group:
+                st, _ = check(c, kind)
+                if st:
+                    c['st'] = st
+        shut = lambda xs: sum('st' in x for x in xs)
         print(f"약국영업면적: 로컬 약국 {sum('ar' in p for p in local)}/{len(local)}곳, 병원권 약국 {len(hp)}/{len(hph)}곳 대조")
+        print(f'폐업·휴업: 로컬 약국 {shut(local)}곳, 병원권 약국 {len(hst)}곳, 의원 {shut(clinics)}곳, 중소병원 {shut(mids)}곳 '
+              f'(인허가 자료 {lb} 기준)')
 
-        # 좌표 변환은 각 쌍을 빼고 나머지로 맞춰 본 오차로 검증하고, 100m 넘게 어긋나는 쌍(잘못 대조된 약국)은 버린다
+        # 좌표 변환은 각 쌍을 빼고 나머지로 맞춰 본 오차로 검증하고, 100m 넘게 어긋나는 쌍(잘못 대조된 곳)은 버린다
         err = [gap({'x': q[2], 'y': q[3]}, dict(zip('xy', to_lonlat(pairs[:i] + pairs[i + 1:], q[0], q[1]))))
                for i, q in enumerate(pairs)]
         pairs = [q for q, e in zip(pairs, err) if e < 100]
         ok = sorted(e for e in err if e < 100)
         print(f'인허가 좌표 변환 검증: {len(ok)}쌍, 오차 중앙값 {ok[len(ok) // 2]:.1f}m, 95% {ok[int(len(ok) * .95)]:.1f}m')
 
-        # 심평원 자료에 아직 없는 창고형약국(기준은 index.html의 WH_SINCE·WH_AREA와 같다)은 인허가 자료로 로컬 약국에 더한다
-        for lic in lics:
-            sgg, emd = place_of(lic['a'])
-            if lic['no'] in used or lic['X'] is None or not region(sgg) or lic['o'] < '2025-01-01' or lic['ar'] < 165:
+        def row(r, others):
+            """인허가 기록 r을 지도 행으로 만든다. 7개 시 밖이거나 이미 있는 곳이면 None."""
+            a = r.get('ROAD_NM_ADDR') or ''
+            if not a.startswith('경상남도') or r['MNG_NO'] in used:
+                return None
+            sgg, emd = place_of(a)
+            if not region(sgg):
+                return None
+            lon, lat = to_lonlat(pairs, num(r['CRD_INFO_X']), num(r['CRD_INFO_Y']))
+            x = {'id': hashlib.sha1(('lic:' + r['MNG_NO']).encode()).hexdigest()[:8], 'n': r['BPLC_NM'], 'sgg': sgg, 'emd': emd,
+                 'r': region(sgg), 'a': a, 't': r.get('TELNO') or '', 'o': r['LCPMT_YMD'], 'x': round(lon, 6), 'y': round(lat, 6)}
+            # 주소 표기가 달라 대조되지 않았을 뿐 이미 있는 곳은 뺀다. 상가 건물에는 같은 종류가 여럿이라 좌표만으로는 판단하지 않는다
+            if any(squash(q['n']) == squash(x['n']) and gap(x, q) < 50 for q in others):
+                return None
+            return x
+
+        # 약국: 기준일 뒤에 연 곳과, 그 전에 열었어도 심평원에 없는 창고형약국(기준은 index.html의 WH_SINCE·WH_AREA와 같다)
+        for r in lic['pharmacies']:
+            ar = num(r.get('PMCY_SALS_AREA')) or 0
+            wh = r['SALS_STTS_NM'] == licdata.OPEN and (r.get('LCPMT_YMD') or '') >= '2025-01-01' and ar >= 165 and r.get('CRD_INFO_X')
+            if not (licdata.is_new(r, basis) or wh):
                 continue
-            lon, lat = to_lonlat(pairs, lic['X'], lic['Y'])
-            p = {'id': hashlib.sha1(('lic:' + lic['no']).encode()).hexdigest()[:8], 'n': lic['n'], 'sgg': sgg, 'emd': emd,
-                 'r': region(sgg), 'a': lic['a'], 't': re.sub(r'^(0\d{2})(\d{3,4})(\d{4})$', r'\1-\2-\3', lic['t']),
-                 'o': lic['o'], 'x': round(lon, 6), 'y': round(lat, 6), 'ps': 0, 'hs': 0, 'ar': round(lic['ar'], 1), 'lic': 1}
-            # 주소 표기가 달라 대조되지 않았을 뿐 이미 있는 약국은 뺀다. 상가 건물에는 약국이 여럿이라 좌표만으로는 판단하지 않는다
-            if any(squash(q['n']) == squash(p['n']) and gap(p, q) < 50 for q in hph + local):
+            p = row(r, hph + local)
+            if p:
+                added.append(dict(p, ps=0, hs=0, ar=round(ar, 1), lic=1))
+        # 의원: 종별 '의원'만. 한의원·치과의원·보건소는 지금처럼 넣지 않는다
+        for r in lic['clinics']:
+            if r.get('MDLCR_INST_BTP_NM') != '의원' or not licdata.is_new(r, basis):
                 continue
-            added.append(p)
+            c = row(r, clinics)
+            if c:
+                new_c.append(dict(c, d=0, sp=0, lic=1))
         local += added
-        print('인허가 자료로 더한 창고형약국: ' + (', '.join(f"{p['n']}({p['o']}, {p['ar']}㎡)" for p in added) or '없음'))
+        clinics += new_c
+        print('인허가 자료로 더한 약국: ' + (', '.join(f"{p['n']}({p['o']})" for p in added) or '없음'))
+        print('인허가 자료로 더한 의원: ' + (', '.join(f"{c['n']}({c['o']})" for c in new_c) or '없음'))
 
     hh = {}
     if hours_file:
@@ -295,21 +305,22 @@ def main(folder, basis, license_file=None, hours_file=None):
                     hh[p['id']] = h['hr']
         print(f"영업시간: 로컬 약국 {sum('hr' in p for p in local)}/{len(local)}곳, 병원권 약국 {len(hh)}/{len(hph)}곳 대조")
 
-    allph = hph + local
+    allph = [p for p in hph if p['id'] not in hst] + [p for p in local if 'st' not in p]   # 폐업·휴업은 세지 않는다
     for c in clinics + mids:
         c['p100'] = sum(gap(c, p) <= 100 for p in allph)
     for c in clinics + mids:   # 열 순서를 지키려고 p100 다음에 붙인다
         if c['id'] in depts:
             c['dp'] = ','.join(sorted(depts[c['id']]))
     print(f"진료과목: 의원 {sum('dp' in c for c in clinics)}/{len(clinics)}곳, 중소병원 {sum('dp' in m for m in mids)}/{len(mids)}곳")
+    live_c = [c for c in clinics if 'st' not in c]
     for p in local:
-        p['c100'] = sum(gap(p, c) <= 100 for c in clinics)
+        p['c100'] = sum(gap(p, c) <= 100 for c in live_c)
     ids = [x['id'] for x in mids + clinics + local]
     assert len(ids) == len(set(ids)), 'id가 겹칩니다'
 
     data = {'basis': basis, 'm': mids, 'c': clinics, 'p': local, 'dn': dent}
     if license_file:
-        data['hp'] = hp
+        data.update(hp=hp, hst=hst, lb=lb)
     if hours_file:
         data['hh'] = hh
 
