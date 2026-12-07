@@ -170,6 +170,7 @@ a{color:var(--hosp)}
 .lg-p,.lg-mp,.lg-lp{width:20px;height:8.5px;border-radius:4.3px;border:.7px solid rgba(30,25,25,.6);background:linear-gradient(90deg,var(--c) 50%,#F6B80A 50%);transform:rotate(-50deg);margin:0 1px}
 .lg-p{--c:#24479A}.lg-mp{--c:#A8432A}.lg-lp{--c:#17753F}
 .lg-new{font-style:normal;font-size:9px;font-weight:700;color:#fff;background:#E8590C;border-radius:3px;padding:1px 3px;line-height:1.2}
+.st-line{color:#C62828;font-weight:600}
 .lg-r{width:14px;height:14px;border-radius:50%;border:1.5px dashed var(--hosp)}
 .lg-b{width:18px;height:12px;border-radius:3px;border:1.5px dashed var(--loc);background:rgba(23,117,63,.1)}
 .lg-n{font-style:normal;font-size:10.5px;font-weight:700;line-height:1;color:#fff;background:var(--ink);padding:2px 4px;border-radius:3px}
@@ -741,6 +742,8 @@ function renderPh(key){
     <h2>${esc(p.n)}${whTag(key)}</h2>
     <p class="addr"><span class="tier rx">${p.pk === 'h' ? '병원권 약국' : '로컬 약국'}</span>${esc(p.a)}</p>
     <p class="addr">${p.t ? esc(p.t) : '전화번호 없음'}<span style="margin-left:10px">${staff}</span><span style="margin-left:10px">개설 ${esc(p.o)}</span></p>
+    ${p.st ? `<p class="addr st-line">${esc(stText(p))}</p>` : ''}
+    ${p.lic ? `<p class="addr">심평원 자료에 아직 없어 인허가 자료로 넣은 약국(${esc(p.o)} 개설)</p>` : ''}
     ${hrs ? `<p class="addr">영업시간 ${esc(hrs)}</p>` : ''}
     <div class="links">
       <a class="btn naver" href="${nmapUrl(hosp ? p.q : locQ(p))}" target="_blank" rel="noopener">네이버지도에서 약국 보기</a>
@@ -838,6 +841,8 @@ function renderPlace(kind, id){
     <h2>${esc(c.n)}</h2>
     <p class="addr"><span class="tier ${mid ? 'mid' : 'loc'}">${mid ? esc(c.typ) : '의원'}</span>${esc(c.a)}</p>
     <p class="addr">${c.t ? esc(c.t) : '전화번호 없음'}${c.o ? `<span style="margin-left:10px">개설 ${esc(c.o)}</span>` : ''}</p>
+    ${c.st ? `<p class="addr st-line">${esc(stText(c))}</p>` : ''}
+    ${c.lic ? `<p class="addr">심평원 자료에 아직 없어 인허가 자료로 넣은 의원(${esc(c.o)} 개설). 의사 수와 진료과목은 다음 심평원 자료에서 채워집니다.</p>` : ''}
     <dl class="facts n3 ${mid ? 'mid' : 'loc'}">
       <div class="hl"><dt>총 의사</dt><dd>${c.d}</dd></div>
       <div><dt>의과전문의</dt><dd>${c.sp}</dd></div>
@@ -1027,6 +1032,8 @@ const poopHtml = ps => { const L = poopLayout(ps), k = poopInk();
 // 약국 마커 그림: 창고형약국이면 💩, 아니면 캡슐. key는 'p:약국 id' 또는 'l:로컬 약국 id'다
 const pharmIcon = (key, p) => isWh(key) ? poopHtml(p.ps) : pillSvg(p.ps, p.tilt, p.pk, p.hs);
 const phTitle = (key, p) => `${p.n} (약사 ${p.ps}명${p.hs ? `, 한약사 ${p.hs}명` : ''}${isWh(key) ? ', 창고형약국' : ''})`;
+// 인허가 자료로 확인한 폐업·휴업 문구. 영업 중이면 빈 글이다
+const stText = x => !x.st ? '' : `${x.st === '휴업' ? '휴업 중' : x.st + ' 폐업'} (인허가 자료 ${LOC.lb} 기준)`;
 // 가까이 붙은 약국은 기울기를 서로 반대로 해 구분한다. tilt는 -1(기본)과 1(좌우를 뒤집은 기울기)이다.
 // 40m 안에 이미 정한 약국이 있으면 그 이웃들과 반대쪽을 고르고, 없으면 기본이다. fixed는 이미 정해 둔 약국들이다
 const TILT_M = 40;
@@ -1168,7 +1175,7 @@ function focusLoc(id, pan){
   const p = LOC.P[id], pos = new naver.maps.LatLng(p.y, p.x);
   if (pan) state.map.panTo(pos);
   const staff = [p.ps ? `약사 ${p.ps}명` : '', p.hs ? `한약사 ${p.hs}명` : ''].filter(Boolean).join(', ');
-  state.iw.setContent(`<div class="iw"><strong>${esc(p.n)}${whTag('l:' + id)}</strong>${staff ? staff + '<br>' : ''}${p.t ? esc(p.t) + '<br>' : ''}${p.lic ? `심평원 자료에 아직 없어 인허가 자료로 넣은 약국(${esc(p.o)} 개설)<br>` : ''}로컬 약국, 100m 안 의원 <span class="d">${p.c100}곳</span>
+  state.iw.setContent(`<div class="iw"><strong>${esc(p.n)}${whTag('l:' + id)}</strong>${p.st ? `<span class="st-line">${esc(stText(p))}</span><br>` : ''}${staff ? staff + '<br>' : ''}${p.t ? esc(p.t) + '<br>' : ''}${p.lic ? `심평원 자료에 아직 없어 인허가 자료로 넣은 약국(${esc(p.o)} 개설)<br>` : ''}로컬 약국, 100m 안 의원 <span class="d">${p.c100}곳</span>
     <div style="margin-top:6px"><a href="${nmapUrl(locQ(p))}" target="_blank" rel="noopener">네이버지도</a><a href="${nmapUrl(locQa(p))}" target="_blank" rel="noopener">주소로 보기</a>${panoLink(p)}</div>${state.memo && state.memo.l[id] ? `<div class="iw-memo">${esc(state.memo.l[id])}</div>` : ''}</div>`);
   state.iw.open(state.map, pos);
 }
@@ -1856,7 +1863,8 @@ function initMap(){
   naver.maps.Event.addListener(map, 'mousemove', e => {
     const p = state.dots && state.dots.hit(e.coord);
     mapEl.style.cursor = p ? 'pointer' : '';
-    const text = p ? (p.kind === 'l' ? phTitle('l:' + p.id, LOC.P[p.id]) : (p.kind === 'm' ? LOC.M : LOC.C)[p.id].n) : flowTip(e.coord);
+    const x = p && (p.kind === 'l' ? LOC.P : p.kind === 'm' ? LOC.M : LOC.C)[p.id];
+    const text = p ? (p.kind === 'l' ? phTitle('l:' + p.id, x) : x.n) + (x.st ? ` · ${x.st === '휴업' ? '휴업' : '폐업'}` : '') : flowTip(e.coord);
     if (!text) { tip.hidden = true; return; }
     tip.textContent = text;
     const r = mapEl.getBoundingClientRect(), x0 = r.left + e.offset.x, y0 = r.top + e.offset.y;
